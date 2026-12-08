@@ -129,10 +129,9 @@ a { color: inherit; }
   background-size: 50vw 100%; }
 /* Poles are locked to each base and sit at its two edges, partly off-screen, so they frame the copy instead of crossing it. */
 .towers { width: 600%; }
-.tower { position: absolute; bottom: calc(100% - var(--fence-top) - 2px); width: clamp(48px, 5.2vw, 104px); height: calc(var(--fence-top) * 0.78); color: #23262F; }
+.tower { position: absolute; left: 0; bottom: calc(100% - var(--fence-top)); height: min(calc(var(--fence-top) * 0.62), 440px); aspect-ratio: 1 / 3; color: #23262F; transform: translateX(-50%); }
 .tower svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.tower { transform: translateX(-50%); }
-.pool { position: absolute; top: calc(var(--fence-top) * 0.12); width: 40vw; height: 70vh; margin-left: -20vw;
+.tower .pool { position: absolute; left: 50%; top: 4%; width: 34vw; height: 60vh; transform: translate(-50%, -18%); z-index: -1; pointer-events: none;
   background: radial-gradient(closest-side, rgba(255, 238, 196, 0.07), rgba(255, 238, 196, 0.025) 55%, transparent 100%); }
 .outfield { width: 700vw; }
 .fence { position: absolute; left: 0; right: 0; top: var(--fence-top); height: 4.2vh; background:
@@ -303,7 +302,7 @@ a { color: inherit; }
   .step--prev { padding: 0 12px 0 10px; }
   .step--prev span { display: none; }
   .station--home h1 { font-size: clamp(2.6rem, 11.6vw, 3.4rem); max-width: none; }
-  .tower { height: calc(var(--fence-top) * 0.62); width: 30px; }
+  .tower { height: calc(var(--fence-top) * 0.42); }
   .towers { opacity: 0.7; }
   .station h2 { font-size: clamp(2.3rem, 10vw, 3rem); margin-bottom: var(--sc-3); }
   .station p.lede { font-size: 1.05rem; }
@@ -388,13 +387,18 @@ a { color: inherit; }
       <div class="sky"></div>
       <div class="layer stars" data-rate="0.04"></div>
       <div class="layer towers" data-rate="1">
-        <div class="pool" style="left:0.0000%"></div><div class="tower" style="left:0.0000%"><svg viewBox="0 0 100 300"><use href="#tower"/></svg></div>
-        <div class="pool" style="left:16.6667%"></div><div class="tower" style="left:16.6667%"><svg viewBox="0 0 100 300"><use href="#tower"/></svg></div>
-        <div class="pool" style="left:33.3333%"></div><div class="tower" style="left:33.3333%"><svg viewBox="0 0 100 300"><use href="#tower"/></svg></div>
-        <div class="pool" style="left:50.0000%"></div><div class="tower" style="left:50.0000%"><svg viewBox="0 0 100 300"><use href="#tower"/></svg></div>
-        <div class="pool" style="left:66.6667%"></div><div class="tower" style="left:66.6667%"><svg viewBox="0 0 100 300"><use href="#tower"/></svg></div>
-        <div class="pool" style="left:83.3333%"></div><div class="tower" style="left:83.3333%"><svg viewBox="0 0 100 300"><use href="#tower"/></svg></div>
-        <div class="pool" style="left:100.0000%"></div><div class="tower" style="left:100.0000%"><svg viewBox="0 0 100 300"><use href="#tower"/></svg></div>
+        <div class="tower" data-i="0" data-side="l"><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg></div>
+        <div class="tower" data-i="0" data-side="r"><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg></div>
+        <div class="tower" data-i="1" data-side="l"><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg></div>
+        <div class="tower" data-i="1" data-side="r"><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg></div>
+        <div class="tower" data-i="2" data-side="l"><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg></div>
+        <div class="tower" data-i="2" data-side="r"><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg></div>
+        <div class="tower" data-i="3" data-side="l"><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg></div>
+        <div class="tower" data-i="3" data-side="r"><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg></div>
+        <div class="tower" data-i="4" data-side="l"><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg></div>
+        <div class="tower" data-i="4" data-side="r"><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg></div>
+        <div class="tower" data-i="5" data-side="l"><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg></div>
+        <div class="tower" data-i="5" data-side="r"><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg></div>
       </div>
       <div class="layer outfield" data-rate="0.62"><div class="fence"></div><div class="grass"></div></div>
     </div>
@@ -818,6 +822,26 @@ a { color: inherit; }
     root.style.setProperty("--field-top", fieldTop + "px");
     root.style.setProperty("--fence-top", fence + "px");
     root.style.setProperty("--path-y", Math.round((vh - fieldTop) * (vw < 760 ? 0.5 : 0.42)) + "px");
+    placePoles();
+  }
+  /* Light poles: about 10% in from each screen edge, standing on the fence. If that would put a pole
+     behind copy or a card (narrower screens), move it out just far enough to keep a clear gap. */
+  function placePoles() {
+    var inner = stations[0].querySelector(".station__inner").getBoundingClientRect();
+    var stLeft = stations[0].getBoundingClientRect().left;
+    var margin = inner.left - stLeft;            // free space between the screen edge and the content column
+    var fence = parseFloat(root.style.getPropertyValue("--fence-top")) || vh * 0.6;
+    var gap = 18;
+    var w = Math.min(Math.min(fence * 0.62, 440) / 3, margin - 2 * gap);
+    var show = w >= 28;                          // no room for a pole that reads as a pole: leave them out
+    var x = Math.min(W * 0.1, margin - gap - w / 2);
+    Array.prototype.forEach.call(document.querySelectorAll(".towers .tower"), function (t) {
+      t.style.display = show ? "" : "none";
+      if (!show) return;
+      t.style.height = Math.round(w * 3) + "px";
+      var cx = t.dataset.side === "l" ? x : W - x;
+      t.style.left = Math.round(+t.dataset.i * W + cx) + "px";
+    });
   }
   function mapPoint(s) {
     var P = [[0, 22], [22, 0], [0, -22], [-22, 0], [-11, 11], [0, 22]];
