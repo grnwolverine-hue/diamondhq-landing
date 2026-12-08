@@ -197,13 +197,24 @@ a { color: inherit; }
 
 /* ---------------------------------------------------- station visuals -- */
 .visual { position: relative; }
-.paper { background: #ECE6D6; color: #22201B; border-radius: 6px; padding: 18px 18px 14px; box-shadow: var(--sc-e3); transform: rotate(-1.5deg); max-width: 520px; }
-.paper__head { display: flex; justify-content: space-between; font-weight: 700; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; color: #5C574B; margin-bottom: 8px; }
-.paper svg { width: 100%; height: auto; max-height: clamp(110px, 19vh, 200px); display: block; }
+.paper { background: #EDE9DF; color: #22201B; border-radius: 4px; padding: 14px 16px 12px; box-shadow: var(--sc-e3); transform: rotate(-1.2deg); max-width: 540px; }
+.paper__head { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; color: #4F4A3F; margin-bottom: 8px; }
+.paper svg { width: 100%; height: auto; max-height: clamp(120px, 22vh, 230px); display: block; margin: 0 auto; }
 .paper .ink { fill: none; stroke: #23314F; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.paper .ink-t { fill: #23314F; font: 700 15px var(--sc-font-text); }
-.paper .grid { stroke: #B9B19D; stroke-width: 1; fill: none; }
-.paper .lab { fill: #6E6858; font: 600 11px var(--sc-font-text); }
+.paper .ink-t { fill: #23314F; font: 700 14px var(--sc-font-text); }
+.paper .grid { stroke: #8F8877; stroke-width: 1; fill: none; }
+.paper .dia { fill: none; stroke: #9A937F; stroke-width: 1.1; stroke-dasharray: 2.5 2.5; }
+.paper .lab.sub { font-size: 9px; }
+.paper .stat { font-size: 14px; }
+.paper .mark { fill: none; stroke: #23314F; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.paper .mark.new { stroke-dasharray: 1; stroke-dashoffset: 1; animation: inkdraw 520ms var(--sc-ease-out) forwards; }
+.paper .runfill { fill: rgba(35, 49, 79, 0.22); stroke: none; }
+.paper .code { fill: #23314F; font: 700 11px var(--sc-font-text); }
+.paper .kbig { fill: #23314F; font: 700 24px var(--sc-font-text); }
+.paper .new-t { animation: inkin 420ms var(--sc-ease-out) both; }
+@keyframes inkdraw { to { stroke-dashoffset: 0; } }
+.paper__head i { font-style: normal; color: #23314F; text-transform: none; letter-spacing: 0; font-size: 0.95rem; border-bottom: 1px solid #8F8877; padding: 0 6px; }
+.paper .lab { fill: #4F4A3F; font: 700 10.5px var(--sc-font-text); letter-spacing: 0.04em; }
 .draw { stroke-dasharray: 1; stroke-dashoffset: calc(1 - clamp(0, (var(--p) - var(--d, 0)) * 3.2, 1)); }
 .fadein { opacity: clamp(0, (var(--p) - var(--d, 0)) * 4, 1); }
 /* Scorekeeper action pad: same grid, colours, code-over-label and radius as OutcomeButtons in the app */
@@ -495,21 +506,69 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
           </div>
           <div class="visual">
             <div class="paper">
-              <div class="paper__head"><span>Scorebook</span><span>Inn 1 · 2 · 3</span></div>
-              <svg viewBox="0 0 480 190" role="img" aria-label="A paper scorebook being filled in by hand" data-scorebook>
-                <g class="grid"><rect x="1" y="1" width="478" height="188"/><line x1="120" y1="1" x2="120" y2="189"/><line x1="240" y1="1" x2="240" y2="189"/><line x1="360" y1="1" x2="360" y2="189"/><line x1="1" y1="63" x2="479" y2="63"/><line x1="1" y1="126" x2="479" y2="126"/></g>
-                <text class="lab" x="10" y="24">Batter 1</text><text class="lab" x="10" y="87">Batter 2</text><text class="lab" x="10" y="150">Batter 3</text>
-                <!-- batter 1: single, runner to 2nd -->
-                <path class="ink draw" style="--d:0" pathLength="1" d="M180 52 L204 30"/>
-                <text class="ink-t fadein" style="--d:0.06" x="140" y="30">1B</text>
-                <path class="ink draw" style="--d:0.12" pathLength="1" d="M204 30 L180 8"/>
-                <!-- batter 2: strikeout -->
-                <text class="ink-t fadein" style="--d:0.22" x="282" y="102" font-size="30">K</text>
-                <!-- batter 3: 6-3 groundout -->
-                <text class="ink-t fadein" style="--d:0.32" x="380" y="160">6-3</text>
-                <path class="ink draw" style="--d:0.36" pathLength="1" d="M372 172 C 400 150, 440 176, 468 158"/>
-                <!-- scribble correction -->
-                <path class="ink draw" style="--d:0.44" pathLength="1" d="M140 150 l18 -10 l-14 14 l20 -12 l-16 16 l22 -12"/>
+              <div class="paper__head"><span>Team: <i>Night Owls</i></span><span>Opponent: <i>Gravel Pit</i></span></div>
+              <svg viewBox="0 0 520 240" role="img" aria-label="A paper slo-pitch scoresheet: players, positions, innings with a diamond in each box, and stats columns" data-scorebook>
+                <g class="grid"><rect x="0.5" y="0.5" width="519" height="239"/>
+                  <line x1="0" y1="24" x2="520" y2="24"/><line x1="0" y1="216" x2="520" y2="216"/>
+                  <line x1="20" y1="24" x2="20" y2="216"/>
+                  <line x1="150" y1="0" x2="150" y2="216"/>
+                  <line x1="182" y1="0" x2="182" y2="240"/>
+                  <line x1="238" y1="0" x2="238" y2="240"/>
+                  <line x1="294" y1="0" x2="294" y2="240"/>
+                  <line x1="350" y1="0" x2="350" y2="240"/>
+                  <line x1="406" y1="0" x2="406" y2="240"/>
+                  <line x1="444" y1="0" x2="444" y2="240"/>
+                  <line x1="482" y1="0" x2="482" y2="240"/>
+                  <line x1="0" y1="72" x2="520" y2="72"/>
+                  <line x1="0" y1="120" x2="520" y2="120"/>
+                  <line x1="0" y1="168" x2="520" y2="168"/>
+                  <line x1="20" y1="55" x2="182" y2="55" stroke-dasharray="0"/>
+                  <line x1="20" y1="103" x2="182" y2="103" stroke-dasharray="0"/>
+                  <line x1="20" y1="151" x2="182" y2="151" stroke-dasharray="0"/>
+                  <line x1="20" y1="199" x2="182" y2="199" stroke-dasharray="0"/>
+                </g>
+                <text class="lab" x="26" y="16">PLAYERS</text><text class="lab" x="155" y="16">POS</text>
+                <text class="lab" x="207" y="16">1</text>
+                <text class="lab" x="263" y="16">2</text>
+                <text class="lab" x="319" y="16">3</text>
+                <text class="lab" x="375" y="16">4</text>
+                <text class="lab" x="419" y="16">AB</text>
+                <text class="lab" x="457" y="16">H</text>
+                <text class="lab" x="492" y="16">RBI</text>
+                <text class="lab" x="6" y="46">1</text><text class="lab sub" x="24" y="67">Sub.</text>
+                <text class="ink-t fadein" style="--d:0" x="26" y="47">T. Morin</text><text class="ink-t fadein" style="--d:0" x="156" y="47">SS</text>
+                <path class="dia" d="M210.0 62.0 L222.0 50.0 L210.0 38.0 L198.0 50.0 Z"/>
+                <path class="dia" d="M266.0 62.0 L278.0 50.0 L266.0 38.0 L254.0 50.0 Z"/>
+                <path class="dia" d="M322.0 62.0 L334.0 50.0 L322.0 38.0 L310.0 50.0 Z"/>
+                <path class="dia" d="M378.0 62.0 L390.0 50.0 L378.0 38.0 L366.0 50.0 Z"/>
+                <text class="ink-t stat" x="421" y="54" data-ab="0"></text><text class="ink-t stat" x="459" y="54" data-h="0"></text><text class="ink-t stat" x="497" y="54" data-rbi="0"></text>
+                <text class="lab" x="6" y="94">2</text><text class="lab sub" x="24" y="115">Sub.</text>
+                <text class="ink-t fadein" style="--d:0" x="26" y="95">A. Singh</text><text class="ink-t fadein" style="--d:0" x="156" y="95">CF</text>
+                <path class="dia" d="M210.0 110.0 L222.0 98.0 L210.0 86.0 L198.0 98.0 Z"/>
+                <path class="dia" d="M266.0 110.0 L278.0 98.0 L266.0 86.0 L254.0 98.0 Z"/>
+                <path class="dia" d="M322.0 110.0 L334.0 98.0 L322.0 86.0 L310.0 98.0 Z"/>
+                <path class="dia" d="M378.0 110.0 L390.0 98.0 L378.0 86.0 L366.0 98.0 Z"/>
+                <text class="ink-t stat" x="421" y="102" data-ab="1"></text><text class="ink-t stat" x="459" y="102" data-h="1"></text><text class="ink-t stat" x="497" y="102" data-rbi="1"></text>
+                <text class="lab" x="6" y="142">3</text><text class="lab sub" x="24" y="163">Sub.</text>
+                <text class="ink-t fadein" style="--d:0" x="26" y="143">R. Dube</text><text class="ink-t fadein" style="--d:0" x="156" y="143">1B</text>
+                <path class="dia" d="M210.0 158.0 L222.0 146.0 L210.0 134.0 L198.0 146.0 Z"/>
+                <path class="dia" d="M266.0 158.0 L278.0 146.0 L266.0 134.0 L254.0 146.0 Z"/>
+                <path class="dia" d="M322.0 158.0 L334.0 146.0 L322.0 134.0 L310.0 146.0 Z"/>
+                <path class="dia" d="M378.0 158.0 L390.0 146.0 L378.0 134.0 L366.0 146.0 Z"/>
+                <text class="ink-t stat" x="421" y="150" data-ab="2"></text><text class="ink-t stat" x="459" y="150" data-h="2"></text><text class="ink-t stat" x="497" y="150" data-rbi="2"></text>
+                <text class="lab" x="6" y="190">4</text><text class="lab sub" x="24" y="211">Sub.</text>
+                <text class="ink-t fadein" style="--d:0" x="26" y="191">K. Tran</text><text class="ink-t fadein" style="--d:0" x="156" y="191">LF</text>
+                <path class="dia" d="M210.0 206.0 L222.0 194.0 L210.0 182.0 L198.0 194.0 Z"/>
+                <path class="dia" d="M266.0 206.0 L278.0 194.0 L266.0 182.0 L254.0 194.0 Z"/>
+                <path class="dia" d="M322.0 206.0 L334.0 194.0 L322.0 182.0 L310.0 194.0 Z"/>
+                <path class="dia" d="M378.0 206.0 L390.0 194.0 L378.0 182.0 L366.0 194.0 Z"/>
+                <text class="ink-t stat" x="421" y="198" data-ab="3"></text><text class="ink-t stat" x="459" y="198" data-h="3"></text><text class="ink-t stat" x="497" y="198" data-rbi="3"></text>
+                <text class="lab" x="26" y="232">INNING TOTAL</text>
+                <text class="ink-t stat" x="206" y="233" data-tot="0"></text>
+                <text class="ink-t stat" x="262" y="233" data-tot="1"></text>
+                <text class="ink-t stat" x="318" y="233" data-tot="2"></text>
+                <text class="ink-t stat" x="374" y="233" data-tot="3"></text>
+                <g data-marks></g>
               </svg>
             </div>
             <div class="pad16-wrap">
@@ -908,22 +967,70 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
   reset();
 
   /* ------------------------------------------------- the action pad -- */
-  /* Each tap on the real pad pencils the play into the next empty box of the paper scorebook. */
+  /* Taps on the real pad are scored on the paper sheet the way a scorer would: the base path is
+     pencilled on that box's diamond (single to first, double to second, home run all the way round
+     and shaded), outs are written as their code, and AB / H / inning totals count up. */
   var book = document.querySelector("[data-scorebook]");
+  var marks = book.querySelector("[data-marks]");
   var padStatus = document.querySelector("[data-pad-status]");
-  var EMPTY = [[0, 2], [0, 3], [1, 1], [1, 3], [2, 1], [2, 2]];   // [batter row, inning column] not already written
-  var filled = 0;
+  var NS = "http://www.w3.org/2000/svg";
+  var SH = { xin: 182, inw: 56, hdr: 24, rh: 48, h: 12, innings: 4, rows: 4 };
+  var BASES = { "1B": 1, "BUNT": 1, "2B": 2, "3B": 3, "HR": 4, "BB": 1, "E": 1, "FC": 1 };
+  var HITS = { "1B": 1, "BUNT": 1, "2B": 1, "3B": 1, "HR": 1 };
+  var NO_AB = { "BB": 1, "SF": 1, "SH": 1 };
+  var PRESET = [[0, 1, "1B"], [1, 1, "K"], [2, 1, "GO"], [3, 1, "BB"]];   // [row, inning, code] already in pencil
+  var queue = [], stats;
+  for (var inn = 2; inn <= SH.innings; inn++) for (var row = 0; row < SH.rows; row++) queue.push([row, inn]);
+  var next = 0;
+  function el(tag, attrs, text) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+  function scoreCell(row, inn, code, fresh) {
+    var cx = SH.xin + (inn - 1) * SH.inw + SH.inw / 2, cy = SH.hdr + row * SH.rh + SH.rh / 2 + 2, h = SH.h;
+    var pts = [[cx, cy + h], [cx + h, cy], [cx, cy - h], [cx - h, cy], [cx, cy + h]];
+    var g = el("g", fresh ? { "class": "new-g" } : {});
+    var n = BASES[code];
+    if (n) {
+      if (n === 4) g.appendChild(el("path", { "class": "runfill" + (fresh ? " new-t" : ""), d: "M" + pts.slice(0, 4).map(function (p) { return p.join(" "); }).join(" L") + " Z" }));
+      var d = "M" + pts[0].join(" ");
+      for (var k = 1; k <= n; k++) d += " L" + pts[k].join(" ");
+      g.appendChild(el("path", { "class": "mark" + (fresh ? " new" : ""), d: d, pathLength: "1" }));
+      g.appendChild(el("text", { "class": "code" + (fresh ? " new-t" : ""), x: cx - SH.inw / 2 + 4, y: cy - h - 3 }, code));
+    } else if (code === "K") {
+      g.appendChild(el("text", { "class": "kbig" + (fresh ? " new-t" : ""), x: cx - 8, y: cy + 9 }, "K"));
+    } else {
+      g.appendChild(el("text", { "class": "code" + (fresh ? " new-t" : ""), x: cx - 9, y: cy + 4 }, code));
+    }
+    marks.appendChild(g);
+    if (!NO_AB[code]) stats.ab[row]++;
+    if (HITS[code]) stats.h[row]++;
+    if (code === "HR") { stats.runs[inn - 1]++; stats.rbi[row]++; }
+  }
+  function paintStats() {
+    for (var r = 0; r < SH.rows; r++) {
+      book.querySelector('[data-ab="' + r + '"]').textContent = stats.ab[r] || "";
+      book.querySelector('[data-h="' + r + '"]').textContent = stats.h[r] || (stats.ab[r] ? "0" : "");
+      book.querySelector('[data-rbi="' + r + '"]').textContent = stats.rbi[r] || (stats.ab[r] ? "0" : "");
+    }
+    for (var i = 0; i < SH.innings; i++) {
+      var used = i === 0 || queue.slice(0, next).some(function (c) { return c[1] === i + 1; });
+      book.querySelector('[data-tot="' + i + '"]').textContent = used ? String(stats.runs[i]) : "";
+    }
+  }
+  function resetSheet() {
+    while (marks.firstChild) marks.removeChild(marks.firstChild);
+    stats = { ab: [0, 0, 0, 0], h: [0, 0, 0, 0], rbi: [0, 0, 0, 0], runs: [0, 0, 0, 0] };
+    next = 0;
+    PRESET.forEach(function (c) { scoreCell(c[0], c[1], c[2], false); });
+    paintStats();
+  }
+  resetSheet();
   Array.prototype.forEach.call(document.querySelectorAll(".pad16 .ob"), function (b) {
     b.addEventListener("click", function () {
-      if (filled >= EMPTY.length) { Array.prototype.forEach.call(book.querySelectorAll(".ink-new"), function (n) { n.remove(); }); filled = 0; }
-      var cell = EMPTY[filled++];
-      var t = document.createElementNS("http://www.w3.org/2000/svg", "text");
-      t.setAttribute("class", "ink-new");
-      t.setAttribute("x", cell[1] * 120 + 22); t.setAttribute("y", cell[0] * 63 + 42);
-      t.textContent = b.dataset.code;
-      book.appendChild(t);
+      if (next >= queue.length) resetSheet();
+      var cell = queue[next++];
+      scoreCell(cell[0], cell[1], b.dataset.code, true);
+      paintStats();
       b.classList.add("pressed"); setTimeout(function () { b.classList.remove("pressed"); }, 160);
-      padStatus.textContent = b.dataset.label + " recorded for batter " + (cell[0] + 1) + ", inning " + cell[1] + ".";
+      padStatus.textContent = b.dataset.label + " scored for batter " + (cell[0] + 1) + ", inning " + cell[1] + ".";
     });
   });
 
