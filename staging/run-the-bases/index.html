@@ -1,0 +1,905 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>(Staging) DiamondHQ: slo-pitch scoring, leagues and tournaments</title>
+<meta name="description" content="Live scoring, standings and stat leaders for adult slo-pitch teams, leagues and tournaments. Runs in your browser. Built in Prince George, BC.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="theme-color" content="#0B0D12">
+<link rel="preload" href="assets/fonts/bebas-neue-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="scrollcraft.css">
+<style>
+@font-face { font-family: "Bebas Neue"; src: url(assets/fonts/bebas-neue-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url(assets/fonts/barlow-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url(assets/fonts/barlow-latin-600-normal.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url(assets/fonts/barlow-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+
+:root {
+  --sc-canvas: #0B0D12;  --sc-surface: #151821;
+  --sc-ink: #EDEAE2;     --sc-ink-soft: #ABA79C;
+  --sc-accent: #D4AF37;  --sc-accent-ink: #17120A;
+  --sc-font-display: "Bebas Neue", "Barlow", system-ui, sans-serif;
+  --sc-font-text: "Barlow", system-ui, sans-serif;
+  --sc-shadow-color: 225 40% 3%;
+  --dirt: #5C4331; --dirt-hi: #6E5139; --grass: #14301F; --grass-2: #183824;
+  --chalk: #EFECE4; --bar-h: 64px;
+  --vh: 1vh;
+}
+body { background: var(--sc-canvas); color: var(--sc-ink); line-height: 1.6; letter-spacing: 0.005em; }
+h1, h2, h3, .disp { font-family: var(--sc-font-display); font-weight: 400; letter-spacing: 0.01em; line-height: 0.95; text-wrap: balance; margin: 0; }
+p { text-wrap: pretty; margin: 0; }
+a { color: inherit; }
+.tnum { font-variant-numeric: tabular-nums; }
+.skip { position: absolute; left: -999px; top: 8px; z-index: 100; background: var(--sc-accent); color: var(--sc-accent-ink); padding: 10px 16px; border-radius: 6px; font-weight: 700; }
+.skip:focus { left: 8px; }
+:focus-visible { outline: 3px solid var(--sc-accent); outline-offset: 3px; border-radius: 4px; }
+
+/* ------------------------------------------------------------- the bar -- */
+.bar { position: fixed; inset: 0 0 auto 0; height: var(--bar-h); z-index: 60; display: flex; align-items: center; gap: 14px;
+  padding: 0 clamp(12px, 3vw, 32px); background: color-mix(in oklab, var(--sc-canvas) 88%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--sc-ink) 10%, transparent); backdrop-filter: saturate(1.2) blur(6px); }
+.bar__brand { display: flex; align-items: center; gap: 10px; text-decoration: none; margin-right: auto; }
+.bar__brand img { width: 34px; height: 34px; border-radius: 8px; }
+.bar__brand span { font-family: var(--sc-font-display); font-size: 1.7rem; letter-spacing: 0.04em; line-height: 1; padding-top: 3px; }
+.map { display: flex; align-items: center; gap: 12px; background: none; border: 0; color: inherit; padding: 4px 8px; cursor: pointer; border-radius: 10px; min-height: 52px; font: inherit; }
+.map svg { width: 50px; height: 50px; overflow: visible; }
+.map__where { font-family: var(--sc-font-display); font-size: 1.15rem; letter-spacing: 0.06em; line-height: 1; text-align: left; color: var(--sc-ink-soft); min-width: 9.5em; }
+.map__where b { display: block; color: var(--sc-ink); font-weight: 400; font-size: 1.35rem; }
+.board { display: flex; align-items: stretch; border: 1px solid color-mix(in oklab, var(--sc-accent) 45%, transparent); border-radius: 6px; overflow: hidden; font-family: var(--sc-font-display); line-height: 1; }
+.board span { padding: 7px 8px 5px; font-size: 0.95rem; letter-spacing: 0.1em; color: var(--sc-ink-soft); background: color-mix(in oklab, var(--sc-surface) 70%, transparent); }
+.board b { font-weight: 400; width: 1.6em; display: grid; place-items: center; font-size: 1.5rem; color: var(--sc-accent); background: #06070A; perspective: 200px; }
+.board b i { font-style: normal; display: block; padding-top: 3px; }
+.board b.flip i { animation: flip 520ms var(--sc-ease-out); }
+@keyframes flip { 0% { transform: rotateX(90deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 10px;
+  font-family: var(--sc-font-text); font-weight: 700; font-size: 1.02rem; letter-spacing: 0.01em; text-decoration: none; white-space: nowrap;
+  background: var(--sc-accent); color: var(--sc-accent-ink); border: 0; cursor: pointer; box-shadow: var(--sc-e1), inset 0 1px 0 rgba(255,255,255,0.35);
+  transition: transform 140ms var(--sc-ease-out), background-color 160ms var(--sc-ease-out); }
+.btn:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .btn:hover { background: #E2C25A; } }
+.btn--ghost { background: transparent; color: var(--sc-ink); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--sc-ink) 40%, transparent); }
+@media (hover: hover) and (pointer: fine) { .btn--ghost:hover { background: color-mix(in oklab, var(--sc-ink) 8%, transparent); } }
+
+/* stop list (opened from the map) */
+.stops { position: fixed; z-index: 70; top: calc(var(--bar-h) + 6px); left: 50%; transform: translateX(-50%); width: min(92vw, 360px);
+  background: var(--sc-surface); border: 1px solid color-mix(in oklab, var(--sc-ink) 14%, transparent); border-radius: 12px; padding: 6px; box-shadow: var(--sc-e3); }
+.stops[hidden] { display: none; }
+.stops a { display: flex; align-items: center; gap: 14px; min-height: 54px; padding: 0 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 1.05rem; }
+.stops a span { font-family: var(--sc-font-display); font-weight: 400; font-size: 1.25rem; letter-spacing: 0.06em; color: var(--sc-accent); width: 3.2em; }
+.stops a[aria-current="true"] { background: color-mix(in oklab, var(--sc-accent) 14%, transparent); }
+@media (hover: hover) and (pointer: fine) { .stops a:hover { background: color-mix(in oklab, var(--sc-ink) 7%, transparent); } }
+
+/* ----------------------------------------------------- the circuit (field) -- */
+/* Default (no JS, or reduced motion): stations stack as an ordinary page. */
+.circuit { position: relative; }
+.stage { position: relative; }
+.world, .runner { display: none; }
+.track { display: block; }
+.station { position: relative; padding: calc(var(--bar-h) + var(--sc-7)) var(--sc-gutter) var(--sc-8); border-bottom: 1px solid color-mix(in oklab, var(--sc-ink) 8%, transparent); --p: 1; }
+.station__inner { max-width: 74rem; margin: 0 auto; display: grid; gap: var(--sc-6); align-items: center; }
+@media (min-width: 900px) { .station__inner { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: var(--sc-8); } }
+.station__base { display: inline-flex; align-items: center; gap: 10px; font-family: var(--sc-font-display); font-size: 1.15rem; letter-spacing: 0.14em; color: var(--sc-accent); margin-bottom: var(--sc-4); }
+.station__base svg { width: 18px; height: 18px; }
+.station h2 { font-size: clamp(2.6rem, 1.8rem + 3.4vw, 4.6rem); margin-bottom: var(--sc-4); }
+.station p.lede { font-size: var(--sc-t-lg); line-height: 1.5; color: var(--sc-ink); max-width: 36ch; }
+.station p.more { margin-top: var(--sc-4); color: var(--sc-ink-soft); max-width: 46ch; font-size: var(--sc-t-base); }
+.soon { display: inline-block; margin-top: var(--sc-4); font-family: var(--sc-font-display); letter-spacing: 0.1em; font-size: 1.05rem; color: var(--sc-accent-ink); background: var(--sc-accent); padding: 5px 10px 3px; border-radius: 4px; }
+
+/* The hero station */
+.station--home .station__inner { grid-template-columns: 1fr; }
+.hero-eyebrow { font-family: var(--sc-font-display); letter-spacing: 0.16em; color: var(--sc-accent); font-size: 1.2rem; margin-bottom: var(--sc-4); }
+.station--home h1 { font-size: clamp(3.4rem, 1.4rem + 5.6vw, 7.2rem); line-height: 0.9; }
+.station--home h1 span { display: block; white-space: nowrap; }
+.hero-sub { font-size: var(--sc-t-lg); line-height: 1.45; max-width: 31ch; margin: var(--sc-5) 0 var(--sc-6); color: var(--sc-ink); }
+
+/* Circuit mode: one pinned stage; the world and the track move sideways. */
+.circuit-on .circuit { height: var(--circuit-h, 1200vh); }
+.circuit-on .stage { position: sticky; top: 0; height: calc(var(--vh) * 100); overflow: hidden; }
+.circuit-on .world, .circuit-on .runner { display: block; }
+.circuit-on .track { position: absolute; inset: 0; width: 600vw; display: flex; will-change: transform; z-index: 20; }
+.circuit-on .station { width: 100vw; flex: 0 0 100vw; height: 100%; border: 0; padding: calc(var(--bar-h) + clamp(18px, 4vh, 56px)) var(--sc-gutter) 0; }
+.circuit-on .station__inner { height: calc(var(--field-top) - var(--bar-h) - clamp(18px, 4vh, 56px) - 12px); align-content: center; }
+.circuit-on .station--home .station__inner { align-content: center; }
+.circuit-on .station .copy, .circuit-on .station .visual { opacity: var(--vis, 1); transition: none; }
+
+/* layered world */
+.world { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.layer { position: absolute; left: 0; height: 100%; top: 0; will-change: transform; }
+.sky { position: absolute; inset: 0; background:
+  radial-gradient(120vw 70vh at 50% 105%, #2A2A35 0%, transparent 60%),
+  linear-gradient(#07080C 0%, #0C0F17 45%, #161A24 100%); }
+.stars { width: 700vw; inset: 0 auto auto 0; height: 60%; opacity: 0.55;
+  background-image: radial-gradient(1px 1px at 12% 22%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 31% 11%, #fff 50%, transparent 51%),
+  radial-gradient(1.4px 1.4px at 57% 30%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 76% 17%, #fff 50%, transparent 51%),
+  radial-gradient(1px 1px at 90% 38%, #fff 50%, transparent 51%), radial-gradient(1.2px 1.2px at 44% 44%, #fff 50%, transparent 51%);
+  background-size: 50vw 100%; }
+.towers { width: 700vw; }
+.tower { position: absolute; bottom: calc(100% - var(--fence-top) - 2px); width: clamp(70px, 9vw, 130px); height: calc(var(--fence-top) * 0.78); color: #23262F; }
+.tower svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.pool { position: absolute; top: calc(var(--fence-top) * 0.12); width: 60vw; height: 70vh; margin-left: -25vw;
+  background: radial-gradient(closest-side, rgba(255, 238, 196, 0.07), rgba(255, 238, 196, 0.025) 55%, transparent 100%); }
+.outfield { width: 700vw; }
+.fence { position: absolute; left: 0; right: 0; top: var(--fence-top); height: 4.2vh; background:
+  repeating-linear-gradient(90deg, #121B16 0 calc(6vw - 2px), #0C120F calc(6vw - 2px) 6vw), #121B16;
+  border-top: 3px solid color-mix(in oklab, var(--sc-accent) 55%, transparent); box-shadow: 0 6px 14px -6px rgba(0,0,0,0.6); }
+.grass { position: absolute; left: 0; right: 0; top: calc(var(--fence-top) + 4.2vh); bottom: 0;
+  background: repeating-linear-gradient(90deg, var(--grass) 0 9vw, var(--grass-2) 9vw 18vw); }
+.infield { width: 700vw; }
+.dirt { position: absolute; left: 0; right: 0; top: var(--field-top); bottom: 0;
+  background: linear-gradient(var(--dirt-hi), var(--dirt) 30%, #4A3627);
+  box-shadow: inset 0 10px 18px -10px rgba(0,0,0,0.55); }
+.dirt::before { content: ""; position: absolute; inset: 0; opacity: 0.18;
+  background-image: radial-gradient(1px 1px at 20% 30%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 70% 60%, #000 50%, transparent 51%), radial-gradient(1px 1px at 45% 80%, #fff 50%, transparent 51%);
+  background-size: 23px 17px; }
+.chalk { position: absolute; left: 0; right: 0; top: calc(var(--field-top) + var(--path-y)); height: 4px; background: var(--chalk); opacity: 0.86; transform: translateY(-50%); filter: blur(0.3px); }
+.bag { position: absolute; top: calc(var(--field-top) + var(--path-y)); width: 34px; height: 34px; margin-left: -17px; margin-top: -17px; background: #F4F1EA; transform: rotate(45deg); border-radius: 3px; box-shadow: 3px 5px 0 rgba(0,0,0,0.28); }
+.plate { position: absolute; top: calc(var(--field-top) + var(--path-y)); width: 40px; height: 40px; margin-left: -20px; margin-top: -14px; }
+.box-line { position: absolute; top: calc(var(--field-top) + var(--path-y) - 34px); width: 70px; height: 68px; border: 3px solid rgba(239,236,228,0.6); }
+.front { width: 700vw; }
+.tuft { position: absolute; bottom: -2vh; width: 26vw; height: 10vh; background: radial-gradient(closest-side, #0F2216, transparent); filter: blur(6px); opacity: 0.9; }
+
+/* the runner, fixed at centre on the chalk line */
+.runner { position: absolute; z-index: 25; left: 50%; top: calc(var(--field-top) + var(--path-y)); width: 0; height: 0; pointer-events: none; }
+.runner__body { position: absolute; left: -15px; top: -40px; width: 30px; height: 30px; }
+.runner__dot { position: absolute; inset: 0; border-radius: 50%; background: var(--sc-accent); box-shadow: inset 0 -4px 0 rgba(0,0,0,0.22), 0 6px 10px -2px rgba(0,0,0,0.6); }
+.runner__dot::after { content: ""; position: absolute; left: 7px; top: 6px; width: 9px; height: 5px; border-radius: 50%; background: rgba(255,255,255,0.45); }
+.runner__trail { position: absolute; right: 24px; top: 9px; width: 70px; height: 12px; border-radius: 6px; opacity: var(--speed, 0);
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--sc-accent) 60%, transparent)); }
+.runner__shadow { position: absolute; left: -16px; top: -6px; width: 32px; height: 10px; border-radius: 50%; background: rgba(0,0,0,0.45); filter: blur(2px); }
+.runner.is-running .runner__body { animation: stride 300ms linear infinite; }
+@keyframes stride { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+/* ---------------------------------------------------- station visuals -- */
+.visual { position: relative; }
+.paper { background: #ECE6D6; color: #22201B; border-radius: 6px; padding: 18px 18px 14px; box-shadow: var(--sc-e3); transform: rotate(-1.5deg); max-width: 520px; }
+.paper__head { display: flex; justify-content: space-between; font-weight: 700; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; color: #5C574B; margin-bottom: 8px; }
+.paper svg { width: 100%; height: auto; display: block; }
+.paper .ink { fill: none; stroke: #23314F; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.paper .ink-t { fill: #23314F; font: 700 15px var(--sc-font-text); }
+.paper .grid { stroke: #B9B19D; stroke-width: 1; fill: none; }
+.paper .lab { fill: #6E6858; font: 600 11px var(--sc-font-text); }
+.draw { stroke-dasharray: 1; stroke-dashoffset: calc(1 - clamp(0, (var(--p) - var(--d, 0)) * 3.2, 1)); }
+.fadein { opacity: clamp(0, (var(--p) - var(--d, 0)) * 4, 1); }
+.tap-note { display: flex; align-items: center; gap: 14px; margin-top: var(--sc-5); opacity: clamp(0, (var(--p) - 0.55) * 4, 1); }
+.tap-note .chip { font-family: var(--sc-font-display); font-size: 1.6rem; letter-spacing: 0.08em; background: var(--sc-accent); color: var(--sc-accent-ink); padding: 8px 16px 4px; border-radius: 8px; box-shadow: var(--sc-e2); }
+.tap-note p { color: var(--sc-ink-soft); font-size: var(--sc-t-base); }
+.feature-line { margin-top: var(--sc-5); color: var(--sc-ink-soft); font-size: var(--sc-t-sm); line-height: 1.7; max-width: 50ch; }
+
+.card { background: linear-gradient(#1A1E28, #12151D); border: 1px solid color-mix(in oklab, var(--sc-ink) 12%, transparent); border-radius: 14px; padding: 22px; box-shadow: var(--sc-e3), var(--sc-edge); max-width: 460px; }
+.card__who { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 18px; }
+.card__who b { font-family: var(--sc-font-display); font-weight: 400; font-size: 2rem; letter-spacing: 0.03em; }
+.card__who span { color: var(--sc-ink-soft); font-size: 0.95rem; }
+.line { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.line div { text-align: center; padding: 10px 0 8px; border-radius: 8px; background: #0C0E14; opacity: clamp(0.15, (var(--p) - var(--d)) * 5, 1); }
+.line dt { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; color: var(--sc-ink-soft); }
+.line dd { margin: 4px 0 0; font-family: var(--sc-font-display); font-size: 1.8rem; line-height: 1; color: var(--sc-ink); }
+.line div:first-child dd { color: var(--sc-accent); }
+.sample { margin-top: 12px; font-size: 0.82rem; color: var(--sc-ink-soft); letter-spacing: 0.02em; }
+
+/* peak: the league */
+.league { background: linear-gradient(#171B25, #10131A); border: 1px solid color-mix(in oklab, var(--sc-accent) 30%, transparent); border-radius: 14px; padding: 16px; box-shadow: var(--sc-e3), var(--sc-edge); }
+.league__top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.league__tag { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sc-ink-soft); }
+.game { display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; background: #06070A; border-radius: 8px; padding: 10px 14px; font-family: var(--sc-font-display); letter-spacing: 0.05em; }
+.game span { font-size: 1.3rem; line-height: 1.1; color: var(--sc-ink); }
+.game b { font-weight: 400; font-size: 1.5rem; color: var(--sc-accent); text-align: right; line-height: 1; }
+.situation { margin: 8px 2px 10px; font-size: 0.92rem; color: var(--sc-ink-soft); }
+.pad { display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 6px; }
+.pad button { min-height: 48px; border-radius: 8px; border: 1px solid color-mix(in oklab, var(--sc-ink) 18%, transparent); background: #232836; color: var(--sc-ink);
+  font: 700 0.98rem var(--sc-font-text); cursor: pointer; transition: transform 120ms var(--sc-ease-out), background-color 150ms var(--sc-ease-out); padding: 0 6px; }
+.pad button:active, .pad button.pressed { transform: scale(0.96); background: var(--sc-accent); color: var(--sc-accent-ink); }
+.pad button:disabled { opacity: 0.4; cursor: default; }
+.pad .undo { background: transparent; }
+@media (hover: hover) and (pointer: fine) { .pad button:not(:disabled):hover { background: #2D3446; } .pad .undo:not(:disabled):hover { background: color-mix(in oklab, var(--sc-ink) 8%, transparent); } }
+.tables { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.tbl h3 { font-family: var(--sc-font-text); font-weight: 700; font-size: 0.76rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sc-ink-soft); margin: 0 0 6px; line-height: 1.2; }
+.tbl ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.tbl li { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 6px; background: #0C0E14; font-size: 0.92rem; transition: background-color 400ms var(--sc-ease-out); }
+.tbl li b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tbl li.hot { background: color-mix(in oklab, var(--sc-accent) 24%, #0C0E14); }
+.status { margin-top: 10px; min-height: 1.5em; font-weight: 600; color: var(--sc-ink); font-size: 0.95rem; }
+
+/* tournament bracket */
+.bracket { width: 100%; max-width: 520px; height: auto; display: block; }
+.bracket .b { fill: none; stroke: color-mix(in oklab, var(--sc-ink) 55%, transparent); stroke-width: 2; }
+.bracket .w { fill: none; stroke: var(--sc-accent); stroke-width: 3; }
+.bracket rect { fill: #151821; stroke: color-mix(in oklab, var(--sc-ink) 22%, transparent); }
+.bracket text { fill: var(--sc-ink-soft); font: 600 12px var(--sc-font-text); }
+.formats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--sc-4); }
+.formats span { border: 1px solid color-mix(in oklab, var(--sc-ink) 22%, transparent); border-radius: 6px; padding: 6px 10px; font-size: 0.92rem; font-weight: 600; }
+
+/* safe at home */
+.station--score .station__inner { grid-template-columns: 1fr; text-align: left; }
+.station--score h2 { font-size: clamp(3.4rem, 1.6rem + 6.4vw, 7.6rem); line-height: 0.9; }
+.station--score .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: var(--sc-6); }
+
+/* ----------------------------------------------------------- passes -- */
+.after { position: relative; z-index: 2; background: var(--sc-canvas); }
+.wrap { max-width: 74rem; margin: 0 auto; padding: 0 var(--sc-gutter); }
+.passes { padding: var(--sc-8) 0 var(--sc-8); }
+.passes > .wrap > h2 { font-size: clamp(3rem, 2rem + 4vw, 5.4rem); margin-bottom: var(--sc-4); }
+.passes .intro { color: var(--sc-ink-soft); max-width: 52ch; font-size: var(--sc-t-lg); line-height: 1.5; }
+.early { margin: var(--sc-7) 0 var(--sc-8); display: grid; gap: 6px; padding: 20px 22px; border-radius: 12px; background: var(--sc-accent); color: var(--sc-accent-ink); box-shadow: var(--sc-e2); }
+.early b { font-family: var(--sc-font-display); font-weight: 400; font-size: 2rem; letter-spacing: 0.04em; line-height: 1; }
+.early p { font-weight: 600; max-width: 70ch; }
+.menu { display: grid; gap: var(--sc-8); }
+@media (min-width: 980px) { .menu { grid-template-columns: 1fr 1fr; column-gap: var(--sc-8); } }
+.group h3 { font-size: 2.3rem; letter-spacing: 0.03em; margin-bottom: 6px; }
+.group > p { color: var(--sc-ink-soft); font-size: var(--sc-t-sm); max-width: 52ch; margin-bottom: var(--sc-4); }
+.group .soon { margin: 0 0 var(--sc-4); }
+.rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid color-mix(in oklab, var(--sc-ink) 14%, transparent); }
+.rows a { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 4px 16px; padding: 16px 4px; min-height: 64px; text-decoration: none;
+  border-bottom: 1px solid color-mix(in oklab, var(--sc-ink) 14%, transparent); transition: background-color 160ms var(--sc-ease-out); }
+@media (hover: hover) and (pointer: fine) { .rows a:hover { background: color-mix(in oklab, var(--sc-ink) 5%, transparent); } .rows a:hover .go { color: var(--sc-accent); } }
+.rows .name { font-weight: 700; font-size: 1.08rem; }
+.rows .note { grid-column: 1; font-size: 0.9rem; color: var(--sc-ink-soft); }
+.rows .price { grid-row: 1 / span 2; grid-column: 2; text-align: right; font-family: var(--sc-font-display); font-size: 2.3rem; line-height: 0.9; color: var(--sc-accent); }
+.rows .price small { display: block; font-family: var(--sc-font-text); font-size: 0.85rem; color: var(--sc-ink-soft); letter-spacing: 0; margin-top: 4px; }
+.rows .price s { text-decoration-thickness: 1.5px; }
+.rows .go { grid-row: 1 / span 2; grid-column: 3; font-weight: 700; font-size: 0.95rem; white-space: nowrap; color: var(--sc-ink); transition: color 160ms var(--sc-ease-out); }
+.fine { margin-top: var(--sc-8); color: var(--sc-ink-soft); font-size: var(--sc-t-sm); max-width: 70ch; }
+.how { margin-top: var(--sc-4); color: var(--sc-ink); font-size: var(--sc-t-base); max-width: 70ch; }
+.passes .actions { margin-top: var(--sc-6); }
+
+/* ------------------------------------------------------------- faq -- */
+.faq { padding: var(--sc-section) 0; border-top: 1px solid color-mix(in oklab, var(--sc-ink) 10%, transparent); }
+.faq h2 { font-size: clamp(2.6rem, 1.8rem + 3vw, 4.2rem); margin-bottom: var(--sc-6); }
+.faq details { border-bottom: 1px solid color-mix(in oklab, var(--sc-ink) 14%, transparent); max-width: 52rem; }
+.faq summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 64px; font-weight: 700; font-size: 1.12rem; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; font-family: var(--sc-font-display); font-size: 2rem; color: var(--sc-accent); transition: transform 180ms var(--sc-ease-out); }
+.faq details[open] summary::after { transform: rotate(45deg); }
+.faq details p { padding: 0 0 20px; color: var(--sc-ink-soft); max-width: 62ch; }
+.foot { padding: var(--sc-7) 0 var(--sc-8); border-top: 1px solid color-mix(in oklab, var(--sc-ink) 10%, transparent); color: var(--sc-ink-soft); font-size: var(--sc-t-sm); }
+.foot .wrap { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; }
+.foot nav { display: flex; gap: 6px 22px; flex-wrap: wrap; }
+.foot a { min-height: 44px; display: inline-flex; align-items: center; text-underline-offset: 4px; }
+.watermark { position: fixed; inset: 0; z-index: -1; background: url(assets/watermark-diamond.png) center 60% / min(80vw, 760px) no-repeat; opacity: 0.05; pointer-events: none; }
+
+/* ------------------------------------------------------------- phones -- */
+@media (max-width: 760px) {
+  :root { --bar-h: 60px; }
+  .bar { gap: 8px; }
+  .bar__brand span, .map__where { display: none; }
+  .map { padding: 4px; }
+  .map svg { width: 44px; height: 44px; }
+  .board span { display: none; }
+  .bar .btn { min-height: 44px; padding: 0 14px; font-size: 0.95rem; }
+  .station--home h1 { font-size: clamp(2.6rem, 11.6vw, 3.4rem); max-width: none; }
+  .tower { height: calc(var(--fence-top) * 0.5); width: 58px; }
+  .towers { opacity: 0.4; }
+  .station h2 { font-size: clamp(2.3rem, 10vw, 3rem); margin-bottom: var(--sc-3); }
+  .station p.lede { font-size: 1.05rem; }
+  .station p.more, .feature-line { display: none; }
+  .circuit-on .station__inner { gap: var(--sc-4); align-content: start; }
+  .circuit-on .station--home .station__inner, .circuit-on .station--score .station__inner { align-content: center; }
+  .station__base { margin-bottom: var(--sc-2); }
+  .paper { padding: 12px; }
+  .paper__head { font-size: 0.72rem; }
+  .card { padding: 16px; }
+  .line dd { font-size: 1.45rem; }
+  .league { padding: 12px; }
+  .league p.lede { display: none; }
+  .game span { font-size: 1.1rem; } .game b { font-size: 1.3rem; }
+  .situation { font-size: 0.85rem; margin: 6px 2px 8px; }
+  .pad { grid-template-columns: repeat(4, 1fr); }
+  .pad .undo { grid-column: 1 / -1; min-height: 40px; }
+  .pad button { font-size: 0.9rem; min-height: 46px; }
+  .tbl li { font-size: 0.85rem; padding: 5px 7px; }
+  .status { font-size: 0.86rem; }
+  .station--league .copy p.lede { display: none; }
+  .rows .price { font-size: 2rem; }
+  .rows a { grid-template-columns: 1fr auto; }
+  .rows .go { display: none; }
+}
+@media (max-width: 760px) and (max-height: 760px) {
+  .circuit-on .station { padding-top: calc(var(--bar-h) + 12px); }
+  .station h2 { font-size: 1.9rem; }
+  .station--league .station__base, .station--league .station__base + h2 + .lede { display: none; }
+  .league__top { margin-bottom: 6px; } .league__tag { font-size: 0.7rem; }
+  .game { padding: 6px 12px; } .game span { font-size: 1rem; } .game b { font-size: 1.15rem; }
+  .situation { font-size: 0.78rem; margin: 4px 2px 6px; }
+  .pad { grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .pad .undo { grid-column: auto; min-height: 44px; }
+  .pad button { font-size: 0.8rem; min-height: 44px; padding: 0 2px; }
+  .tables { margin-top: 8px; gap: 6px; }
+  .tbl li { padding: 3px 6px; font-size: 0.8rem; }
+  .status { font-size: 0.8rem; margin-top: 6px; }
+  .formats, .station .tap-note { display: none; }
+  .paper svg { max-height: 150px; }
+  .bracket { max-height: 190px; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#passes">Skip to passes</a>
+<div class="watermark" aria-hidden="true"></div>
+
+<header class="bar">
+  <a class="bar__brand" href="#top" data-go="0" aria-label="DiamondHQ, back to home plate">
+    <img src="assets/apple-touch-icon.png" alt="" width="34" height="34"><span>DiamondHQ</span>
+  </a>
+  <button class="map" type="button" aria-expanded="false" aria-controls="stops" aria-label="Bases: jump to a stop">
+    <svg viewBox="-30 -30 60 60" aria-hidden="true">
+      <path d="M0 22 L22 0 L0 -22 L-22 0 Z" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="2"/>
+      <path class="map__run" d="M0 22 L22 0 L0 -22 L-22 0 Z" fill="none" stroke="#D4AF37" stroke-width="3" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+      <rect class="map__bag" data-i="1" x="17" y="-5" width="10" height="10" transform="rotate(45 22 0)" fill="#EDEAE2"/>
+      <rect class="map__bag" data-i="2" x="-5" y="-27" width="10" height="10" transform="rotate(45 0 -22)" fill="#EDEAE2"/>
+      <rect class="map__bag" data-i="3" x="-27" y="-5" width="10" height="10" transform="rotate(45 -22 0)" fill="#EDEAE2"/>
+      <path d="M-5 18 h10 v4 l-5 5 l-5 -5 z" fill="#EDEAE2"/>
+      <circle class="map__dot" cx="0" cy="22" r="5" fill="#D4AF37" stroke="#0B0D12" stroke-width="2"/>
+    </svg>
+    <span class="map__where" aria-live="polite"><span class="map__base">Home plate</span><b class="map__role">Start here</b></span>
+  </button>
+  <div class="board" aria-label="Runs scored"><span>RUNS</span><b class="tnum" aria-live="polite"><i class="runs">0</i></b></div>
+  <a class="btn" href="#passes" data-go="pass">Get scoring</a>
+</header>
+
+<nav class="stops" id="stops" hidden aria-label="Bases">
+  <a href="#home" data-go="0"><span>HOME</span>Start</a>
+  <a href="#coaches" data-go="1"><span>1ST</span>Coaches</a>
+  <a href="#players" data-go="2"><span>2ND</span>Players</a>
+  <a href="#leagues" data-go="3"><span>3RD</span>League managers</a>
+  <a href="#tournaments" data-go="4"><span>HOME</span>Tournament organizers</a>
+  <a href="#passes" data-go="pass"><span>$</span>Passes</a>
+</nav>
+
+<main id="top">
+<section class="circuit" aria-label="Run the bases">
+  <div class="stage">
+    <div class="world" aria-hidden="true">
+      <div class="sky"></div>
+      <div class="layer stars" data-rate="0.04"></div>
+      <div class="layer towers" data-rate="0.3">
+        <div class="pool" style="left:18vw"></div><div class="pool" style="left:78vw"></div><div class="pool" style="left:138vw"></div><div class="pool" style="left:198vw"></div><div class="pool" style="left:258vw"></div>
+        <div class="tower" style="left:6vw"><svg viewBox="0 0 100 300"><use href="#tower"/></svg></div>
+        <div class="tower" style="left:64vw"><svg viewBox="0 0 100 300"><use href="#tower"/></svg></div>
+        <div class="tower" style="left:126vw"><svg viewBox="0 0 100 300"><use href="#tower"/></svg></div>
+        <div class="tower" style="left:186vw"><svg viewBox="0 0 100 300"><use href="#tower"/></svg></div>
+        <div class="tower" style="left:246vw"><svg viewBox="0 0 100 300"><use href="#tower"/></svg></div>
+      </div>
+      <div class="layer outfield" data-rate="0.62"><div class="fence"></div><div class="grass"></div></div>
+      <div class="layer infield" data-rate="1">
+        <div class="dirt"></div>
+        <div class="chalk"></div>
+        <div class="box-line" style="left:calc(50vw - 98px)"></div>
+        <svg class="plate" style="left:50vw" viewBox="0 0 40 40"><path d="M2 2 H38 V20 L20 36 L2 20 Z" fill="#F4F1EA"/></svg>
+        <div class="bag" style="left:150vw"></div>
+        <div class="bag" style="left:250vw"></div>
+        <div class="bag" style="left:350vw"></div>
+        <svg class="plate" style="left:550vw" viewBox="0 0 40 40"><path d="M2 2 H38 V20 L20 36 L2 20 Z" fill="#F4F1EA"/></svg>
+        <div class="box-line" style="left:calc(550vw + 28px)"></div>
+      </div>
+      <div class="layer front" data-rate="1.3">
+        <div class="tuft" style="left:10vw"></div><div class="tuft" style="left:90vw"></div><div class="tuft" style="left:170vw"></div><div class="tuft" style="left:260vw"></div><div class="tuft" style="left:350vw"></div><div class="tuft" style="left:440vw"></div><div class="tuft" style="left:530vw"></div><div class="tuft" style="left:620vw"></div>
+      </div>
+    </div>
+
+    <div class="runner" aria-hidden="true">
+      <div class="runner__shadow"></div>
+      <div class="runner__body"><div class="runner__trail"></div><div class="runner__dot"></div></div>
+    </div>
+
+    <div class="track">
+      <!-- HOME PLATE -->
+      <article class="station station--home" id="home" data-station="0">
+        <div class="station__inner">
+          <div class="copy">
+            <p class="hero-eyebrow">Adult slo-pitch · 2027 season</p>
+            <h1><span>Score the game.</span> <span>Run the league.</span></h1>
+            <p class="hero-sub">Live scoring, standings that update from the scores, and every player's own stats.</p>
+            <a class="btn" href="#passes" data-go="pass">Get scoring</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- FIRST BASE: COACHES -->
+      <article class="station" id="coaches" data-station="1">
+        <div class="station__inner">
+          <div class="copy">
+            <p class="station__base"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="4" width="12" height="12" transform="rotate(45 10 10)" fill="currentColor"/></svg>First base · Coaches</p>
+            <h2>Put the scorebook down.</h2>
+            <p class="lede">Scorekeeper: tap the result of each play. Real baserunning logic, not tally marks, and full undo if you get one wrong.</p>
+            <p class="feature-line">Live box score, spray chart, a tracked Bunt stat, Run Cap and Open Inning for house rules. Games recover if your connection drops. Box score PDF and league stats Excel export.</p>
+          </div>
+          <div class="visual">
+            <div class="paper">
+              <div class="paper__head"><span>Scorebook</span><span>Inn 1 · 2 · 3</span></div>
+              <svg viewBox="0 0 480 190" role="img" aria-label="A paper scorebook being filled in by hand">
+                <g class="grid"><rect x="1" y="1" width="478" height="188"/><line x1="120" y1="1" x2="120" y2="189"/><line x1="240" y1="1" x2="240" y2="189"/><line x1="360" y1="1" x2="360" y2="189"/><line x1="1" y1="63" x2="479" y2="63"/><line x1="1" y1="126" x2="479" y2="126"/></g>
+                <text class="lab" x="10" y="24">Batter 1</text><text class="lab" x="10" y="87">Batter 2</text><text class="lab" x="10" y="150">Batter 3</text>
+                <!-- batter 1: single, runner to 2nd -->
+                <path class="ink draw" style="--d:0" pathLength="1" d="M180 52 L204 30"/>
+                <text class="ink-t fadein" style="--d:0.06" x="140" y="30">1B</text>
+                <path class="ink draw" style="--d:0.12" pathLength="1" d="M204 30 L180 8"/>
+                <!-- batter 2: strikeout -->
+                <text class="ink-t fadein" style="--d:0.22" x="282" y="102" font-size="30">K</text>
+                <!-- batter 3: 6-3 groundout -->
+                <text class="ink-t fadein" style="--d:0.32" x="380" y="160">6-3</text>
+                <path class="ink draw" style="--d:0.36" pathLength="1" d="M372 172 C 400 150, 440 176, 468 158"/>
+                <!-- scribble correction -->
+                <path class="ink draw" style="--d:0.44" pathLength="1" d="M140 150 l18 -10 l-14 14 l20 -12 l-16 16 l22 -12"/>
+              </svg>
+            </div>
+            <div class="tap-note"><span class="chip">SINGLE</span><p>Or one tap, with undo.</p></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- SECOND BASE: PLAYERS -->
+      <article class="station" id="players" data-station="2">
+        <div class="station__inner">
+          <div class="copy">
+            <p class="station__base"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="4" width="12" height="12" transform="rotate(45 10 10)" fill="currentColor"/></svg>Second base · Players</p>
+            <h2>Your line fills in on its own.</h2>
+            <p class="lede">Basepath: in a league running DiamondHQ, your stat line updates after each game. Join your team with a code.</p>
+            <p class="more">Career stats and game-by-game trends too.</p>
+          </div>
+          <div class="visual">
+            <div class="card">
+              <div class="card__who"><b>T. Morin</b><span>Night Owls</span></div>
+              <dl class="line tnum">
+                <div style="--d:0"><dt>AVG</dt><dd>.619</dd></div>
+                <div style="--d:0.06"><dt>H</dt><dd>13</dd></div>
+                <div style="--d:0.12"><dt>BUNT</dt><dd>2</dd></div>
+                <div style="--d:0.18"><dt>R</dt><dd>9</dd></div>
+                <div style="--d:0.24"><dt>RBI</dt><dd>8</dd></div>
+                <div style="--d:0.30"><dt>BB</dt><dd>3</dd></div>
+                <div style="--d:0.36"><dt>K</dt><dd>1</dd></div>
+              </dl>
+              <p class="sample">Sample player and stats, for illustration.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- THIRD BASE: LEAGUES (the peak) -->
+      <article class="station station--league" id="leagues" data-station="3">
+        <div class="station__inner">
+          <div class="copy">
+            <p class="station__base"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="4" width="12" height="12" transform="rotate(45 10 10)" fill="currentColor"/></svg>Third base · League managers</p>
+            <h2>One hit. The whole league updates.</h2>
+            <p class="lede">Standings and stat leaders build themselves from the scores teams enter, so nobody in the league office re-types results. Try it.</p>
+            <p class="more">Divisions, schedule, announcements and season boundaries included. League passes open January 2027.</p>
+          </div>
+          <div class="visual">
+            <div class="league" data-league>
+              <div class="league__top"><span class="league__tag">Sample league · made-up teams</span></div>
+              <div class="game tnum" aria-label="Game score">
+                <span>Gravel Pit</span><b data-away>9</b>
+                <span>Night Owls</span><b data-home>9</b>
+              </div>
+              <p class="situation" data-situation>Bottom 7th · 2 out · runner on second · T. Morin batting</p>
+              <div class="pad" role="group" aria-label="Score T. Morin's at-bat">
+                <button type="button" data-play="1B">Single</button>
+                <button type="button" data-play="2B">Double</button>
+                <button type="button" data-play="HR">Home run</button>
+                <button type="button" data-play="OUT">Out</button>
+                <button type="button" class="undo" data-undo disabled>Undo</button>
+              </div>
+              <div class="tables">
+                <div class="tbl"><h3>Standings</h3><ol data-standings></ol></div>
+                <div class="tbl"><h3>Batting leaders</h3><ol data-leaders></ol></div>
+              </div>
+              <p class="status" data-status aria-live="polite">Tap a result for T. Morin.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ROUNDING THIRD: TOURNAMENTS -->
+      <article class="station" id="tournaments" data-station="4">
+        <div class="station__inner">
+          <div class="copy">
+            <p class="station__base"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3 H17 V10 L10 17 L3 10 Z" fill="currentColor"/></svg>Heading home · Tournaments</p>
+            <h2>Brackets that build themselves.</h2>
+            <p class="lede">Each team joins with its own code. Round robin, single elimination and double elimination for fields of 4 to 10 teams.</p>
+            <p class="more">See a bracket preview before everyone has joined.</p>
+            <span class="soon">Coming January 2027</span>
+          </div>
+          <div class="visual">
+            <svg class="bracket" viewBox="0 0 520 300" role="img" aria-label="An eight-team bracket drawing itself">
+              <g class="fadein" style="--d:0">
+                <rect x="4" y="10" width="110" height="28" rx="5"/><rect x="4" y="46" width="110" height="28" rx="5"/>
+                <rect x="4" y="84" width="110" height="28" rx="5"/><rect x="4" y="120" width="110" height="28" rx="5"/>
+                <rect x="4" y="158" width="110" height="28" rx="5"/><rect x="4" y="194" width="110" height="28" rx="5"/>
+                <rect x="4" y="232" width="110" height="28" rx="5"/><rect x="4" y="268" width="110" height="28" rx="5"/>
+                <text x="14" y="29">Seed 1</text><text x="14" y="65">Seed 8</text><text x="14" y="103">Seed 4</text><text x="14" y="139">Seed 5</text>
+                <text x="14" y="177">Seed 3</text><text x="14" y="213">Seed 6</text><text x="14" y="251">Seed 2</text><text x="14" y="287">Seed 7</text>
+              </g>
+              <path class="b draw" style="--d:0.08" pathLength="1" d="M114 24 H150 V60 H114 M150 42 H190"/>
+              <path class="b draw" style="--d:0.12" pathLength="1" d="M114 98 H150 V134 H114 M150 116 H190"/>
+              <path class="b draw" style="--d:0.16" pathLength="1" d="M114 172 H150 V208 H114 M150 190 H190"/>
+              <path class="b draw" style="--d:0.20" pathLength="1" d="M114 246 H150 V282 H114 M150 264 H190"/>
+              <path class="b draw" style="--d:0.30" pathLength="1" d="M190 42 H250 V116 H190 M250 79 H300"/>
+              <path class="b draw" style="--d:0.34" pathLength="1" d="M190 190 H250 V264 H190 M250 227 H300"/>
+              <path class="w draw" style="--d:0.46" pathLength="1" d="M300 79 H370 V227 H300 M370 153 H460"/>
+              <rect class="fadein" style="--d:0.62" x="410" y="136" width="104" height="34" rx="5"/>
+              <text class="fadein" style="--d:0.62" x="426" y="158" fill="#D4AF37">Champion</text>
+            </svg>
+            <div class="formats"><span>Round robin</span><span>Single elimination</span><span>Double elimination</span></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- HOME AGAIN: SCORE -->
+      <article class="station station--score" id="safe" data-station="5">
+        <div class="station__inner">
+          <div class="copy">
+            <p class="hero-eyebrow">Home plate</p>
+            <h2>Safe at home.</h2>
+            <p class="hero-sub">Pick the pass for your role. The 2027 early bird ends March 15. No app store: it opens in your browser, or add it to your home screen. Built in Prince George, BC.</p>
+            <div class="actions"><a class="btn" href="#passes" data-go="pass">Get scoring</a></div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<div class="after">
+<section class="passes" id="passes" aria-labelledby="passes-h">
+  <div class="wrap">
+    <h2 id="passes-h">Passes</h2>
+    <p class="intro">A pass is how you pay for access. Pick the one for your role. Prices are in Canadian dollars.</p>
+    <div class="early">
+      <b>2027 early bird · ends March 15</b>
+      <p>50% off your first Player Core payment. 30% off your first Coach payment. Applied automatically at checkout. Organizer early-bird prices below apply if your event or season is charged on or before March 15.</p>
+    </div>
+
+    <div class="menu">
+      <div class="group">
+        <h3>Coaches · Scorekeeper</h3>
+        <ul class="rows">
+          <li><a href="https://grnwolverine-hue.github.io/scorekeeper-app/staging/index.html"><span class="name">1 Week Pass</span><span class="note">Early bird. One-time, no renewal.</span><span class="price tnum">$14<small><s>$20</s></small></span><span class="go">Get started</span></a></li>
+          <li><a href="https://grnwolverine-hue.github.io/scorekeeper-app/staging/index.html"><span class="name">Monthly</span><span class="note">Early bird, first month. Renews at $30.</span><span class="price tnum">$21<small>/ month · <s>$30</s></small></span><span class="go">Get started</span></a></li>
+          <li><a href="https://grnwolverine-hue.github.io/scorekeeper-app/staging/index.html"><span class="name">Annual</span><span class="note">Early bird, first year. Renews at $100.</span><span class="price tnum">$70<small>/ year · <s>$100</s></small></span><span class="go">Get started</span></a></li>
+        </ul>
+      </div>
+      <div class="group">
+        <h3>Players · Basepath</h3>
+        <ul class="rows">
+          <li><a href="https://grnwolverine-hue.github.io/scorekeeper-app/staging/index.html"><span class="name">Player Core</span><span class="note">Early bird, first year. Renews at $20.</span><span class="price tnum">$10<small>/ year · <s>$20</s></small></span><span class="go">Get started</span></a></li>
+        </ul>
+      </div>
+      <div class="group">
+        <h3>Tournament organizers</h3>
+        <span class="soon">Coming January 2027</span>
+        <p>Priced per team, per event. Every team gets 15 player passes. Core is self-managed; Pro is managed for you, subject to availability.</p>
+        <ul class="rows">
+          <li><a href="https://grnwolverine-hue.github.io/scorekeeper-app/staging/index.html"><span class="name">Tournament Core · self-managed</span><span class="note">Early bird, first event. Regular price $45 includes 15 player passes.</span><span class="price tnum">$30<small>/ team · <s>$45</s></small></span><span class="go">Get started</span></a></li>
+          <li><a href="https://grnwolverine-hue.github.io/scorekeeper-app/staging/index.html"><span class="name">Tournament Core + coach pass</span><span class="note">Early bird, first event. Regular price $60 includes 15 player passes and 1 coach pass.</span><span class="price tnum">$40<small>/ team · <s>$60</s></small></span><span class="go">Get started</span></a></li>
+          <li><a href="https://grnwolverine-hue.github.io/scorekeeper-app/staging/index.html"><span class="name">Tournament Pro · managed</span><span class="note">Early bird, first event. Regular price $60 includes 15 player passes.</span><span class="price tnum">$40<small>/ team · <s>$60</s></small></span><span class="go">Get started</span></a></li>
+          <li><a href="https://grnwolverine-hue.github.io/scorekeeper-app/staging/index.html"><span class="name">Tournament Pro + coach pass</span><span class="note">Early bird, first event. Regular price $75 includes 15 player passes and 1 coach pass.</span><span class="price tnum">$50<small>/ team · <s>$75</s></small></span><span class="go">Get started</span></a></li>
+        </ul>
+      </div>
+      <div class="group">
+        <h3>League managers</h3>
+        <span class="soon">Coming January 2027</span>
+        <p>Priced per team, per season. Up to 20 players per team; $10 per player over 20. Core is self-managed; Pro is managed for you, subject to availability.</p>
+        <ul class="rows">
+          <li><a href="https://grnwolverine-hue.github.io/scorekeeper-app/staging/index.html"><span class="name">League Core · self-managed</span><span class="note">Early bird, first season. Regular price $100 per team, up to 20 players.</span><span class="price tnum">$60<small>/ team · <s>$100</s></small></span><span class="go">Get started</span></a></li>
+          <li><a href="https://grnwolverine-hue.github.io/scorekeeper-app/staging/index.html"><span class="name">League Pro · managed</span><span class="note">Early bird, first season. Regular price $150 per team, up to 20 players.</span><span class="price tnum">$90<small>/ team · <s>$150</s></small></span><span class="go">Get started</span></a></li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="fine">Plans renew automatically at the regular price until you cancel. Early-bird discounts apply to the first payment only. Payments are non-refundable except where the law requires or we agree otherwise. See the <a href="https://grnwolverine-hue.github.io/scorekeeper-app/staging/terms.html">Terms</a>.</p>
+    <p class="how">How it works: pick the pass that matches how you use DiamondHQ, pay securely through Stripe checkout, then set up your roster and lineup and score your first game.</p>
+    <div class="actions"><a class="btn" href="https://grnwolverine-hue.github.io/scorekeeper-app/staging/index.html">Get started</a></div>
+  </div>
+</section>
+
+<section class="faq" id="faq" aria-labelledby="faq-h">
+  <div class="wrap">
+    <h2 id="faq-h">Questions</h2>
+    <details><summary>Is it ready for a full season?</summary><p>DiamondHQ is new for the 2027 season. Scoring, standings and the league tools work today, but a full season has not yet been run on it at large scale. If something goes wrong, email <a href="mailto:hello@diamondhq.ca">hello@diamondhq.ca</a> and we will fix it.</p></details>
+    <details><summary>Do plans renew automatically?</summary><p>Monthly, annual, tournament and league plans renew automatically at the regular price shown here, until you cancel. Early-bird discounts apply to the first payment only. The 1 Week Pass is a one-time payment and does not renew. Cancel any time before your renewal date to avoid the next charge.</p></details>
+    <details><summary>How do I cancel?</summary><p>You can cancel the renewal at any time. <a href="https://billing.stripe.com/p/login/4gM14m1T12hI3Ca5E483C00">Open the billing page</a>, enter the email you paid with, and cancel your plan there.</p></details>
+    <details><summary>What happens when I cancel?</summary><p>You keep access until the end of the period you have already paid for, and you are not charged again.</p></details>
+    <details><summary>What happens to my data?</summary><p>If you ask us to delete your account, we delete or anonymize your personal information within a reasonable time, except records we must keep for legal or tax reasons. Export what you want to keep first: box score PDFs and league stats Excel files.</p></details>
+    <details><summary>Can I get a refund?</summary><p>Payments are non-refundable except where the law requires or where we agree otherwise. Email <a href="mailto:hello@diamondhq.ca">hello@diamondhq.ca</a> and we review each request individually. If a payment is fully refunded, the plan ends right away.</p></details>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Diamond HQ: Scorekeeper and Basepath. Built in Prince George, BC.</p>
+    <nav aria-label="Footer">
+      <a href="mailto:hello@diamondhq.ca?subject=Question">hello@diamondhq.ca</a>
+      <a href="https://grnwolverine-hue.github.io/scorekeeper-app/staging/terms.html">Terms</a>
+      <a href="https://grnwolverine-hue.github.io/scorekeeper-app/staging/privacy.html">Privacy</a>
+    </nav>
+  </div>
+</footer>
+</div>
+</main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="tower" viewBox="0 0 100 300">
+    <rect x="47" y="60" width="6" height="240" fill="currentColor"/>
+    <path d="M50 300 L30 300 L47 120 Z M50 300 L70 300 L53 120 Z" fill="currentColor" opacity="0.6"/>
+    <rect x="8" y="8" width="84" height="52" rx="3" fill="#1D2029"/>
+    <g fill="#FFF3D6" opacity="0.42">
+      <circle cx="22" cy="22" r="7"/><circle cx="40" cy="22" r="7"/><circle cx="60" cy="22" r="7"/><circle cx="78" cy="22" r="7"/>
+      <circle cx="22" cy="44" r="7"/><circle cx="40" cy="44" r="7"/><circle cx="60" cy="44" r="7"/><circle cx="78" cy="44" r="7"/>
+    </g>
+  </symbol>
+</svg>
+
+<script src="scrollcraft.js" defer></script>
+<script>
+(function () {
+  "use strict";
+  var root = document.documentElement;
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  /* ------------------------------------------------ the sample league -- */
+  /* Real logic on clearly labelled sample data: every table below is computed
+     from these arrays each time a result is tapped. */
+  var league = document.querySelector("[data-league]");
+  var BASE = {
+    score: { away: 9, home: 9 },
+    teams: [
+      { name: "Gravel Pit", w: 6, l: 3 },
+      { name: "Night Owls", w: 5, l: 3 },
+      { name: "Dusters", w: 5, l: 4 },
+      { name: "Late Swings", w: 2, l: 6 }
+    ],
+    batters: [
+      { name: "A. Singh", h: 15, ab: 24 },
+      { name: "T. Morin", h: 13, ab: 21 },
+      { name: "R. Dube", h: 16, ab: 26 },
+      { name: "K. Tran", h: 12, ab: 21 }
+    ]
+  };
+  var state = null, played = null, userTouched = false;
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function pct(t) { return t.w / (t.w + t.l); }
+  function avg(b) { return b.h / b.ab; }
+  function fmtAvg(x) { var s = x.toFixed(3); return s.charAt(0) === "0" ? s.slice(1) : s; }
+  var standingsEl = league.querySelector("[data-standings]");
+  var leadersEl = league.querySelector("[data-leaders]");
+  var statusEl = league.querySelector("[data-status]");
+  var sitEl = league.querySelector("[data-situation]");
+  var undoBtn = league.querySelector("[data-undo]");
+  var playBtns = league.querySelectorAll("[data-play]");
+
+  function rowsFLIP(list, items, keyOf, render, hotKey) {
+    var first = {};
+    Array.prototype.forEach.call(list.children, function (li) { first[li.dataset.k] = li.getBoundingClientRect().top; });
+    var existing = {};
+    Array.prototype.forEach.call(list.children, function (li) { existing[li.dataset.k] = li; });
+    items.forEach(function (it) {
+      var k = keyOf(it), li = existing[k];
+      if (!li) { li = document.createElement("li"); li.dataset.k = k; }
+      li.innerHTML = render(it);
+      li.classList.toggle("hot", k === hotKey);
+      list.appendChild(li);
+    });
+    if (reduce.matches) return;
+    Array.prototype.forEach.call(list.children, function (li) {
+      var f = first[li.dataset.k]; if (f == null) return;
+      var d = f - li.getBoundingClientRect().top; if (!d) return;
+      li.style.transition = "none"; li.style.transform = "translateY(" + d + "px)";
+      requestAnimationFrame(function () { requestAnimationFrame(function () {
+        li.style.transition = "transform 520ms cubic-bezier(0.23,1,0.32,1), background-color 400ms"; li.style.transform = "";
+      }); });
+    });
+  }
+  function render(hotTeam, hotBatter) {
+    league.querySelector("[data-away]").textContent = state.score.away;
+    league.querySelector("[data-home]").textContent = state.score.home;
+    var teams = state.teams.slice().sort(function (a, b) { return pct(b) - pct(a) || b.w - a.w; });
+    rowsFLIP(standingsEl, teams, function (t) { return t.name; }, function (t) { return "<span>" + t.name + "</span><b>" + t.w + "-" + t.l + "</b>"; }, hotTeam);
+    var bats = state.batters.slice().sort(function (a, b) { return avg(b) - avg(a); });
+    rowsFLIP(leadersEl, bats, function (b) { return b.name; }, function (b) { return "<span>" + b.name + "</span><b>" + fmtAvg(avg(b)) + "</b>"; }, hotBatter);
+  }
+  function rank(list, name, by) {
+    return list.slice().sort(by).map(function (x) { return x.name; }).indexOf(name) + 1;
+  }
+  function ordinal(n) { return ["", "first", "second", "third", "fourth"][n]; }
+  function play(kind, pressedBtn) {
+    if (played) return;
+    played = kind;
+    var morin = state.batters[1]; morin.ab += 1;
+    var owls = state.teams[1], pit = state.teams[0];
+    var byAvg = function (a, b) { return avg(b) - avg(a); };
+    var byPct = function (a, b) { return pct(b) - pct(a) || b.w - a.w; };
+    if (kind === "OUT") {
+      sitEl.textContent = "End of the 7th · tied 9 to 9 · extra innings";
+      render(null, "T. Morin");
+      statusEl.textContent = "Out. T. Morin drops to " + fmtAvg(avg(morin)) + ", " + ordinal(rank(state.batters, "T. Morin", byAvg)) + " in the batting race. Standings unchanged.";
+    } else {
+      morin.h += 1;
+      var runs = kind === "HR" ? 2 : 1;
+      state.score.home += runs; owls.w += 1; pit.l += 1;
+      var label = { "1B": "single", "2B": "double", "HR": "home run" }[kind];
+      sitEl.textContent = "Final · Night Owls win " + state.score.home + " to " + state.score.away + " on a walk-off " + label;
+      render("Night Owls", "T. Morin");
+      statusEl.textContent = "Walk-off " + label + ". Night Owls move to " + ordinal(rank(state.teams, "Night Owls", byPct)) + ". T. Morin climbs to " + ordinal(rank(state.batters, "T. Morin", byAvg)) + " at " + fmtAvg(avg(morin)) + ".";
+    }
+    Array.prototype.forEach.call(playBtns, function (b) { b.disabled = true; b.classList.toggle("pressed", b === pressedBtn); });
+    undoBtn.disabled = false;
+  }
+  function reset(msg) {
+    state = clone(BASE); played = null;
+    sitEl.textContent = "Bottom 7th · 2 out · runner on second · T. Morin batting";
+    render(null, null);
+    statusEl.textContent = msg || "Tap a result for T. Morin.";
+    Array.prototype.forEach.call(playBtns, function (b) { b.disabled = false; b.classList.remove("pressed"); });
+    undoBtn.disabled = true;
+  }
+  Array.prototype.forEach.call(playBtns, function (b) {
+    b.addEventListener("click", function () { userTouched = true; play(b.dataset.play, b); });
+  });
+  undoBtn.addEventListener("click", function () { userTouched = true; reset("Undone. Back to two out in the bottom 7th."); });
+  reset();
+
+  /* ------------------------------------------------------- the circuit -- */
+  var circuit = document.querySelector(".circuit");
+  var track = document.querySelector(".track");
+  var stageEl = document.querySelector(".stage");
+  /* focus can scroll an overflow:hidden box sideways; the track does the moving, so keep the box at 0 */
+  stageEl.addEventListener("scroll", function () { if (stageEl.scrollLeft) stageEl.scrollLeft = 0; });
+  var stations = Array.prototype.slice.call(document.querySelectorAll("[data-station]"));
+  var layers = Array.prototype.slice.call(document.querySelectorAll(".layer"));
+  var runner = document.querySelector(".runner");
+  var runsEl = document.querySelector(".runs");
+  var mapDot = document.querySelector(".map__dot");
+  var mapRun = document.querySelector(".map__run");
+  var mapBags = document.querySelectorAll(".map__bag");
+  var mapBase = document.querySelector(".map__base");
+  var mapRole = document.querySelector(".map__role");
+  var mapBtn = document.querySelector(".map");
+  var stopsEl = document.getElementById("stops");
+  var NAMES = [["Home plate", "Start here"], ["First base", "Coaches"], ["Second base", "Players"], ["Third base", "League managers"], ["Heading home", "Tournaments"], ["Home plate", "Safe"]];
+  /* Scroll plan, in viewport-heights. Holds are where a base is read; the
+     third-base hold is the peak and owns the most scroll. */
+  var PLAN = [
+    { hold: 0, len: 0.55 }, { from: 0, to: 1, len: 0.85 },
+    { hold: 1, len: 1.05 }, { from: 1, to: 2, len: 0.85 },
+    { hold: 2, len: 0.85 }, { from: 2, to: 3, len: 0.85 },
+    { hold: 3, len: 2.5 },  { from: 3, to: 4, len: 0.85 },
+    { hold: 4, len: 1.15 }, { from: 4, to: 5, len: 0.85 },
+    { hold: 5, len: 0.9 }
+  ];
+  var TOTAL = PLAN.reduce(function (a, s) { return a + s.len; }, 0);
+  var vh = innerHeight, vw = innerWidth, top0 = 0, on = false;
+  var cur = 0, target = 0, last = -1, runs = 0;
+  var holdP = [0, 0, 0, 0, 0, 0];
+  var smooth = function (t) { return t * t * (3 - 2 * t); };
+
+  function measure() {
+    vw = innerWidth;
+    vh = innerHeight;
+    root.style.setProperty("--vh", (vh / 100) + "px");
+    var fieldTop = vw < 760 ? Math.round(vh * (vh < 760 ? 0.89 : 0.83)) : Math.round(vh * 0.76);
+    root.style.setProperty("--field-top", fieldTop + "px");
+    root.style.setProperty("--fence-top", Math.round(fieldTop * 0.70) + "px");
+    root.style.setProperty("--path-y", Math.round((vh - fieldTop) * (vw < 760 ? 0.5 : 0.42)) + "px");
+    circuit.style.setProperty("--circuit-h", (TOTAL * vh + vh) + "px");
+    top0 = circuit.getBoundingClientRect().top + scrollY;
+  }
+  function pos(u) {
+    var acc = 0;
+    for (var i = 0; i < PLAN.length; i++) {
+      var s = PLAN[i];
+      if (u <= acc + s.len || i === PLAN.length - 1) {
+        var t = Math.max(0, Math.min(1, (u - acc) / s.len));
+        if (s.hold != null) return { s: s.hold, hold: s.hold, t: t };
+        return { s: s.from + smooth(t) * (s.to - s.from), hold: null, t: t, from: s.from };
+      }
+      acc += s.len;
+    }
+  }
+  function holdStart(idx) {
+    var acc = 0;
+    for (var i = 0; i < PLAN.length; i++) { if (PLAN[i].hold === idx) return { at: acc, len: PLAN[i].len }; acc += PLAN[i].len; }
+  }
+  function mapPoint(s) {
+    var P = [[0, 22], [22, 0], [0, -22], [-22, 0], [-11, 11], [0, 22]];
+    var i = Math.min(4, Math.floor(s)), f = s - i;
+    return [P[i][0] + (P[i + 1][0] - P[i][0]) * f, P[i][1] + (P[i + 1][1] - P[i][1]) * f];
+  }
+  function frame() {
+    if (!on) return;
+    var y = Math.max(0, Math.min(TOTAL * vh, scrollY - top0));
+    var info = pos(y / vh);
+    target = info.s;
+    var k = matchMedia("(pointer: coarse)").matches ? 0.32 : 0.2;
+    cur += (target - cur) * k;
+    if (Math.abs(target - cur) < 0.0004) cur = target;
+    // per-station hold progress
+    for (var i = 0; i < 6; i++) {
+      var hs = holdStart(i), u = y / vh;
+      holdP[i] = Math.max(0, Math.min(1, (u - hs.at) / hs.len));
+      if (u > hs.at + hs.len) holdP[i] = 1;
+    }
+    if (cur !== last) {
+      track.style.transform = "translate3d(" + (-cur * vw) + "px,0,0)";
+      layers.forEach(function (l) { l.style.transform = "translate3d(" + (-cur * vw * parseFloat(l.dataset.rate)) + "px,0,0)"; });
+      var speed = Math.min(1, Math.abs(target - cur) * 6 + (info.hold == null ? 0.5 : 0));
+      runner.style.setProperty("--speed", speed.toFixed(2));
+      runner.classList.toggle("is-running", Math.abs(cur - Math.round(cur)) > 0.04);
+      var mp = mapPoint(cur);
+      mapDot.setAttribute("cx", mp[0].toFixed(2)); mapDot.setAttribute("cy", mp[1].toFixed(2));
+      var frac = cur <= 4 ? cur / 4 : 1;
+      mapRun.setAttribute("stroke-dashoffset", (1 - frac).toFixed(3));
+      Array.prototype.forEach.call(mapBags, function (b) { b.setAttribute("fill", cur >= +b.dataset.i - 0.05 ? "#D4AF37" : "#EDEAE2"); });
+      var near = Math.round(cur);
+      if (mapRole.textContent !== NAMES[near][1]) { mapBase.textContent = NAMES[near][0]; mapRole.textContent = NAMES[near][1]; markCurrent(near); }
+      stations.forEach(function (st, i) {
+        var d = Math.abs(cur - i);
+        st.style.setProperty("--vis", Math.max(0, 1 - Math.max(0, d - 0.12) * 2.2).toFixed(3));
+      });
+      last = cur;
+    }
+    stations.forEach(function (st, i) { st.style.setProperty("--p", holdP[i].toFixed(3)); });
+    // the run scores when the runner reaches home
+    var nr = cur > 4.97 ? 1 : 0;
+    if (nr !== runs) { runs = nr; runsEl.textContent = runs; var b = runsEl.parentNode; b.classList.remove("flip"); void b.offsetWidth; b.classList.add("flip"); }
+    // peak: if the visitor scrolls through third base without tapping, the play happens for them
+    if (!userTouched) {
+      if (holdP[3] > 0.38 && !played) play("1B", playBtns[0]);
+      if (holdP[3] < 0.08 && played && cur < 3.2) reset();
+    }
+    requestAnimationFrame(frame);
+  }
+  function markCurrent(n) {
+    var map = { 0: "0", 1: "1", 2: "2", 3: "3", 4: "4", 5: "pass" };
+    Array.prototype.forEach.call(stopsEl.querySelectorAll("a"), function (a) { a.setAttribute("aria-current", a.dataset.go === map[n] ? "true" : "false"); });
+  }
+  function go(where, smoothScroll) {
+    var top;
+    if (where === "pass") top = document.getElementById("passes").getBoundingClientRect().top + scrollY - (vw < 760 ? 60 : 64);
+    else if (on) { var hs = holdStart(+where); top = top0 + (hs.at + hs.len * (where === "3" ? 0.15 : 0.5)) * vh; }
+    else { var el = stations[+where]; top = el.getBoundingClientRect().top + scrollY; }
+    window.scrollTo({ top: Math.max(0, top), behavior: smoothScroll && !reduce.matches ? "smooth" : "auto" });
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest("[data-go]");
+    if (!a) return;
+    e.preventDefault();
+    closeStops();
+    go(a.dataset.go, true);
+  });
+  function closeStops() { stopsEl.hidden = true; mapBtn.setAttribute("aria-expanded", "false"); }
+  mapBtn.addEventListener("click", function () {
+    var open = stopsEl.hidden; stopsEl.hidden = !open; mapBtn.setAttribute("aria-expanded", String(open));
+    if (open) stopsEl.querySelector("a").focus();
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !stopsEl.hidden) { closeStops(); mapBtn.focus(); } });
+  document.addEventListener("click", function (e) { if (!stopsEl.hidden && !e.target.closest(".stops") && !e.target.closest(".map")) closeStops(); });
+  // keyboard users who tab into a station are carried to it
+  track.addEventListener("focusin", function (e) {
+    if (!on) return;
+    var st = e.target.closest("[data-station]");
+    if (st && Math.abs(cur - +st.dataset.station) > 0.3) go(st.dataset.station, false);
+  });
+
+  function enable() {
+    var want = !reduce.matches;
+    if (want === on) return;
+    on = want;
+    root.classList.toggle("circuit-on", on);
+    stations.forEach(function (st) { st.style.removeProperty("--vis"); st.style.setProperty("--p", 1); });
+    track.style.transform = "";
+    if (on) { measure(); last = -1; requestAnimationFrame(frame); }
+  }
+  var lastW = innerWidth;
+  addEventListener("resize", function () {
+    // phone toolbars change the height while scrolling; only re-plan on a real resize
+    if (innerWidth !== lastW || Math.abs(innerHeight - vh) > 160) { lastW = innerWidth; if (on) { measure(); last = -1; } }
+  });
+  if (reduce.addEventListener) reduce.addEventListener("change", enable);
+  enable();
+  if (!on) measure();
+})();
+</script>
+</body>
+</html>
