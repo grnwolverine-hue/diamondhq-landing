@@ -84,7 +84,7 @@ a { color: inherit; }
 @media (min-width: 900px) { .station__inner { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: var(--sc-8); } }
 .station__base { display: inline-flex; align-items: center; gap: 10px; font-family: var(--sc-font-display); font-size: 1.15rem; letter-spacing: 0.14em; color: var(--sc-accent); margin-bottom: var(--sc-4); }
 .station__base svg { width: 18px; height: 18px; }
-.station h2 { font-size: clamp(2.6rem, 1.8rem + 3.4vw, 4.6rem); margin-bottom: var(--sc-4); }
+.station h2 { font-size: clamp(2.2rem, min(1.8rem + 3.4vw, 6.6vh), 4.6rem); margin-bottom: var(--sc-4); }
 .station p.lede { font-size: var(--sc-t-lg); line-height: 1.5; color: var(--sc-ink); max-width: 36ch; }
 .station p.more { margin-top: var(--sc-4); color: var(--sc-ink-soft); max-width: 46ch; font-size: var(--sc-t-base); }
 .soon { display: inline-block; margin-top: var(--sc-4); font-family: var(--sc-font-display); letter-spacing: 0.1em; font-size: 1.05rem; color: var(--sc-accent-ink); background: var(--sc-accent); padding: 5px 10px 3px; border-radius: 4px; }
@@ -92,9 +92,9 @@ a { color: inherit; }
 /* The hero station */
 .station--home .station__inner { grid-template-columns: 1fr; }
 .hero-eyebrow { font-family: var(--sc-font-display); letter-spacing: 0.16em; color: var(--sc-accent); font-size: 1.2rem; margin-bottom: var(--sc-4); }
-.station--home h1 { font-size: clamp(3.4rem, 1.4rem + 5.6vw, 7.2rem); line-height: 0.9; }
+.station--home h1 { font-size: clamp(2.8rem, min(1.4rem + 5.6vw, 10vh), 7.2rem); line-height: 0.9; }
 .station--home h1 span { display: block; white-space: nowrap; }
-.hero-sub { font-size: var(--sc-t-lg); line-height: 1.45; max-width: 31ch; margin: var(--sc-5) 0 var(--sc-6); color: var(--sc-ink); }
+.hero-sub { font-size: var(--sc-t-lg); line-height: 1.45; max-width: 31ch; margin: min(var(--sc-5), 2.6vh) 0 min(var(--sc-6), 3.4vh); color: var(--sc-ink); }
 
 /* Circuit mode: one pinned stage; the world and the track move sideways. */
 .circuit-on .circuit { height: var(--circuit-h, 1200vh); }
@@ -102,8 +102,9 @@ a { color: inherit; }
 .circuit-on .world, .circuit-on .runner { display: block; }
 .circuit-on .track { position: absolute; inset: 0; width: 600vw; display: flex; will-change: transform; z-index: 20; }
 .circuit-on .station { width: 100vw; flex: 0 0 100vw; height: 100%; border: 0; padding: calc(var(--bar-h) + clamp(18px, 4vh, 56px)) var(--sc-gutter) 0; }
-.circuit-on .station__inner { height: calc(var(--field-top) - var(--bar-h) - clamp(18px, 4vh, 56px) - 12px); align-content: center; }
-.circuit-on .station--home .station__inner { align-content: center; }
+/* Copy sits from the top; the page then sets the fence line just below the lowest copy on any base. */
+.circuit-on .station__inner { align-content: start; align-items: start; }
+.circuit-on .station--home, .circuit-on .station--score { padding-top: calc(var(--bar-h) + clamp(16px, 7vh, 110px)); }
 .circuit-on .station .copy, .circuit-on .station .visual { opacity: var(--vis, 1); transition: none; }
 
 /* layered world */
@@ -214,7 +215,7 @@ a { color: inherit; }
 
 /* safe at home */
 .station--score .station__inner { grid-template-columns: 1fr; text-align: left; }
-.station--score h2 { font-size: clamp(3.4rem, 1.6rem + 6.4vw, 7.6rem); line-height: 0.9; }
+.station--score h2 { font-size: clamp(2.8rem, min(1.6rem + 6.4vw, 11vh), 7.6rem); line-height: 0.9; }
 .station--score .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: var(--sc-6); }
 
 /* ----------------------------------------------------------- passes -- */
@@ -275,8 +276,8 @@ a { color: inherit; }
   .station h2 { font-size: clamp(2.3rem, 10vw, 3rem); margin-bottom: var(--sc-3); }
   .station p.lede { font-size: 1.05rem; }
   .station p.more, .feature-line { display: none; }
-  .circuit-on .station__inner { gap: var(--sc-4); align-content: start; }
-  .circuit-on .station--home .station__inner, .circuit-on .station--score .station__inner { align-content: center; }
+  .circuit-on .station__inner { gap: var(--sc-4); }
+  .circuit-on .station--home, .circuit-on .station--score { padding-top: calc(var(--bar-h) + clamp(16px, 6vh, 64px)); }
   .station__base { margin-bottom: var(--sc-2); }
   .paper { padding: 12px; }
   .paper__head { font-size: 0.72rem; }
@@ -779,8 +780,15 @@ a { color: inherit; }
     vh = innerHeight;
     root.style.setProperty("--vh", (vh / 100) + "px");
     var fieldTop = vw < 760 ? Math.round(vh * (vh < 760 ? 0.89 : 0.83)) : Math.round(vh * 0.76);
+    /* Keep every line of copy above the fence: find the lowest copy block on any base. */
+    var stTop = stageEl.getBoundingClientRect().top, low = 0;
+    Array.prototype.forEach.call(document.querySelectorAll(".circuit .copy"), function (c) { low = Math.max(low, c.getBoundingClientRect().bottom - stTop); });
+    var fenceH = Math.round(vh * 0.042);
+    var fence = Math.max(Math.round(vh * 0.4), Math.round(low + 22));
+    fieldTop = Math.min(vh - Math.max(120, Math.round(vh * 0.17)), Math.max(fieldTop, fence + fenceH + 36));
+    fence = Math.min(fence, fieldTop - fenceH - 20);
     root.style.setProperty("--field-top", fieldTop + "px");
-    root.style.setProperty("--fence-top", Math.round(fieldTop * 0.70) + "px");
+    root.style.setProperty("--fence-top", fence + "px");
     root.style.setProperty("--path-y", Math.round((vh - fieldTop) * (vw < 760 ? 0.5 : 0.42)) + "px");
     circuit.style.setProperty("--circuit-h", (TOTAL * vh + vh) + "px");
     top0 = circuit.getBoundingClientRect().top + scrollY;
@@ -889,7 +897,7 @@ a { color: inherit; }
     root.classList.toggle("circuit-on", on);
     stations.forEach(function (st) { st.style.removeProperty("--vis"); st.style.setProperty("--p", 1); });
     track.style.transform = "";
-    if (on) { measure(); last = -1; requestAnimationFrame(frame); }
+    if (on) { measure(); last = -1; requestAnimationFrame(frame); if (document.fonts) document.fonts.ready.then(function () { measure(); last = -1; }); }
   }
   var lastW = innerWidth;
   addEventListener("resize", function () {
