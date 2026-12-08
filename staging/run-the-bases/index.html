@@ -151,9 +151,13 @@ a { color: inherit; }
 .dirt::before { content: ""; position: absolute; inset: 0; opacity: 0.18;
   background-image: radial-gradient(1px 1px at 20% 30%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 70% 60%, #000 50%, transparent 51%), radial-gradient(1px 1px at 45% 80%, #fff 50%, transparent 51%);
   background-size: 23px 17px; }
-.chalk { position: absolute; left: 0; right: 0; top: calc(var(--field-top) + var(--path-y)); height: 4px; background: var(--chalk); opacity: 0.86; transform: translateY(-50%); filter: blur(0.3px); }
+.chalk { position: absolute; left: 25%; right: 8.3333%; top: calc(var(--field-top) + var(--path-y)); height: 4px; background: var(--chalk); opacity: 0.86; transform: translateY(-50%); filter: blur(0.3px); }
 .bag { position: absolute; top: calc(var(--field-top) + var(--path-y)); width: 34px; height: 34px; margin-left: -17px; margin-top: -17px; background: #F4F1EA; transform: rotate(45deg); border-radius: 3px; box-shadow: 3px 5px 0 rgba(0,0,0,0.28); }
 .plate { position: absolute; top: calc(var(--field-top) + var(--path-y)); width: 40px; height: 40px; margin-left: -20px; margin-top: -14px; }
+.ondeck { position: absolute; top: calc(var(--field-top) + var(--path-y)); width: 92px; height: 38px; margin: -19px 0 0 -46px; border-radius: 50%;
+  border: 3px solid rgba(239,236,228,0.6); background: radial-gradient(closest-side, rgba(0,0,0,0.18), transparent); }
+.home-logo { position: absolute; top: calc(var(--field-top) + var(--path-y)); height: clamp(84px, 14vh, 130px); width: auto; transform: translate(-50%, -46%);
+  filter: drop-shadow(0 8px 10px rgba(0,0,0,0.5)); }
 .box-line { position: absolute; top: calc(var(--field-top) + var(--path-y) - 34px); width: 70px; height: 68px; border: 3px solid rgba(239,236,228,0.6); }
 .front { width: 700vw; }
 .tuft { position: absolute; bottom: -2vh; pointer-events: none; width: 26vw; height: 10vh; background: radial-gradient(closest-side, #0F2216, transparent); filter: blur(6px); opacity: 0.9; }
@@ -185,6 +189,10 @@ a { color: inherit; }
   background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--sc-accent) 60%, transparent)); }
 .runner__shadow { position: absolute; left: -16px; top: -6px; width: 32px; height: 10px; border-radius: 50%; background: rgba(0,0,0,0.45); filter: blur(2px); }
 .runner.is-running .runner__body { animation: stride 300ms linear infinite; }
+.runner { transition: opacity 260ms var(--sc-ease-out); }
+.at-home .runner { opacity: 0; }
+.home-logo { transition: transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.at-home .home-logo { transform: translate(-50%, -46%) scale(1.12); }
 @keyframes stride { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 
 /* ---------------------------------------------------- station visuals -- */
@@ -260,9 +268,10 @@ a { color: inherit; }
 .fmt-graphic[hidden] { display: none; }
 .circuit-on .fmt-graphic.on, .fmt-graphic.on { --p: 1; transition: --p 1.4s cubic-bezier(0.3, 0.7, 0.3, 1); }
 html:not(.circuit-on) .fmt-graphic { --p: 1; }
-.rr .cell { fill: color-mix(in oklab, var(--sc-accent) 70%, #151821); }
-.rr .diag { fill: #151821; stroke: color-mix(in oklab, var(--sc-ink) 14%, transparent); }
-.rr .big { fill: var(--sc-ink); font: 400 44px var(--sc-font-display); letter-spacing: 0.02em; }
+.rr .game { fill: none; stroke: var(--sc-accent); stroke-width: 2.5; stroke-linecap: round; opacity: 0.9; }
+.rr .team { fill: #151821; stroke: color-mix(in oklab, var(--sc-ink) 45%, transparent); stroke-width: 2; }
+.rr .tn { fill: var(--sc-ink); font: 700 13px var(--sc-font-text); }
+.rr .big { fill: var(--sc-ink); font: 400 46px var(--sc-font-display); letter-spacing: 0.02em; }
 .rr .lab2 { fill: var(--sc-ink-soft); font: 600 13px var(--sc-font-text); }
 .bracket .tag { fill: var(--sc-accent); font: 400 15px var(--sc-font-display); letter-spacing: 0.12em; }
 .formats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--sc-4); }
@@ -389,31 +398,32 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
 <div class="watermark" aria-hidden="true"></div>
 
 <header class="bar">
-  <a class="bar__brand" href="#top" data-go="0" aria-label="DiamondHQ, back to home plate">
+  <a class="bar__brand" href="#top" data-go="0" aria-label="DiamondHQ, back to the start">
     <img src="assets/apple-touch-icon.png" alt="" width="34" height="34"><span>DiamondHQ</span>
   </a>
   <button class="map" type="button" aria-expanded="false" aria-controls="stops" aria-label="Bases: jump to a stop">
     <svg viewBox="-30 -30 60 60" aria-hidden="true">
       <path d="M0 22 L22 0 L0 -22 L-22 0 Z" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="2"/>
       <path class="map__run" d="M0 22 L22 0 L0 -22 L-22 0 Z" fill="none" stroke="#D4AF37" stroke-width="3" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
-      <rect class="map__bag" data-i="1" x="17" y="-5" width="10" height="10" transform="rotate(45 22 0)" fill="#EDEAE2"/>
-      <rect class="map__bag" data-i="2" x="-5" y="-27" width="10" height="10" transform="rotate(45 0 -22)" fill="#EDEAE2"/>
-      <rect class="map__bag" data-i="3" x="-27" y="-5" width="10" height="10" transform="rotate(45 -22 0)" fill="#EDEAE2"/>
-      <path d="M-5 18 h10 v4 l-5 5 l-5 -5 z" fill="#EDEAE2"/>
-      <circle class="map__dot" cx="0" cy="22" r="5" fill="#D4AF37" stroke="#0B0D12" stroke-width="2"/>
+      <circle cx="-21" cy="25" r="5" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.5"/>
+      <rect class="map__bag" data-i="2" x="17" y="-5" width="10" height="10" transform="rotate(45 22 0)" fill="#EDEAE2"/>
+      <rect class="map__bag" data-i="3" x="-5" y="-27" width="10" height="10" transform="rotate(45 0 -22)" fill="#EDEAE2"/>
+      <rect class="map__bag" data-i="4" x="-27" y="-5" width="10" height="10" transform="rotate(45 -22 0)" fill="#EDEAE2"/>
+      <path class="map__home" d="M-5 18 h10 v4 l-5 5 l-5 -5 z" fill="#EDEAE2"/>
+      <circle class="map__dot" cx="-21" cy="25" r="5" fill="#D4AF37" stroke="#0B0D12" stroke-width="2"/>
     </svg>
-    <span class="map__where" aria-live="polite"><span class="map__base">Home plate</span><b class="map__role">Start here</b></span>
+    <span class="map__where" aria-live="polite"><span class="map__base">On deck</span><b class="map__role">Start here</b></span>
   </button>
   <div class="board" aria-label="Runs scored"><span>RUNS</span><b class="tnum" aria-live="polite"><i class="runs">0</i></b></div>
   <a class="btn" href="#passes" data-go="pass">Get scoring</a>
 </header>
 
 <nav class="stops" id="stops" hidden aria-label="Bases">
-  <a href="#home" data-go="0"><span>HOME</span>Start</a>
-  <a href="#coaches" data-go="1"><span>1ST</span>Coaches</a>
-  <a href="#players" data-go="2"><span>2ND</span>Players</a>
-  <a href="#leagues" data-go="3"><span>3RD</span>League managers</a>
-  <a href="#tournaments" data-go="4"><span>HOME</span>Tournament organizers</a>
+  <a href="#home" data-go="0"><span>DECK</span>Start</a>
+  <a href="#coaches" data-go="1"><span>BOX</span>Coaches</a>
+  <a href="#players" data-go="2"><span>1ST</span>Players</a>
+  <a href="#leagues" data-go="3"><span>2ND</span>League managers</a>
+  <a href="#tournaments" data-go="4"><span>3RD</span>Tournament organizers</a>
   <a href="#passes" data-go="pass"><span>$</span>Passes</a>
 </nav>
 
@@ -452,13 +462,14 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
       <div class="layer infield" aria-hidden="true">
         <div class="dirt"></div>
         <div class="chalk"></div>
-        <div class="box-line" style="left:calc(8.3333% - 98px)"></div>
-        <svg class="plate" style="left:8.3333%" viewBox="0 0 40 40"><path d="M2 2 H38 V20 L20 36 L2 20 Z" fill="#F4F1EA"/></svg>
-        <div class="bag" style="left:25%"></div>
+        <div class="ondeck" style="left:8.3333%"></div>
+        <div class="box-line" style="left:calc(25% - 98px)"></div>
+        <svg class="plate" style="left:25%" viewBox="0 0 40 40"><path d="M2 2 H38 V20 L20 36 L2 20 Z" fill="#F4F1EA"/></svg>
+        <div class="box-line" style="left:calc(25% + 28px)"></div>
         <div class="bag" style="left:41.6667%"></div>
         <div class="bag" style="left:58.3333%"></div>
-        <svg class="plate" style="left:91.6667%" viewBox="0 0 40 40"><path d="M2 2 H38 V20 L20 36 L2 20 Z" fill="#F4F1EA"/></svg>
-        <div class="box-line" style="left:calc(91.6667% + 28px)"></div>
+        <div class="bag" style="left:75%"></div>
+        <img class="home-logo" style="left:91.6667%" src="assets/dhq-plate-logo.png" alt="" width="300" height="402">
         <div class="tuft" style="left:1%"></div><div class="tuft" style="left:15%"></div><div class="tuft" style="left:29%"></div><div class="tuft" style="left:44%"></div><div class="tuft" style="left:60%"></div><div class="tuft" style="left:74%"></div><div class="tuft" style="left:88%"></div>
       </div>
       <!-- HOME PLATE -->
@@ -477,7 +488,7 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
       <article class="station station--coach" id="coaches" data-station="1">
         <div class="station__inner">
           <div class="copy">
-            <p class="station__base"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="4" width="12" height="12" transform="rotate(45 10 10)" fill="currentColor"/></svg>First base · Coaches</p>
+            <p class="station__base"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="4" width="6" height="12" fill="none" stroke="currentColor" stroke-width="2"/><rect x="12" y="4" width="6" height="12" fill="none" stroke="currentColor" stroke-width="2"/></svg>Batter's box · Coaches</p>
             <h2>Put the scorebook down.</h2>
             <p class="lede">Scorekeeper: tap the result of each play. Real baserunning logic, not tally marks, and full undo if you get one wrong.</p>
             <p class="feature-line">Live box score, spray chart, a tracked Bunt stat, Run Cap and Open Inning for house rules. Games recover if your connection drops. Box score PDF and league stats Excel export.</p>
@@ -531,7 +542,7 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
       <article class="station" id="players" data-station="2">
         <div class="station__inner">
           <div class="copy">
-            <p class="station__base"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="4" width="12" height="12" transform="rotate(45 10 10)" fill="currentColor"/></svg>Second base · Players</p>
+            <p class="station__base"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="4" width="12" height="12" transform="rotate(45 10 10)" fill="currentColor"/></svg>First base · Players</p>
             <h2>Your line fills in on its own.</h2>
             <p class="lede">Basepath: in a league running DiamondHQ, your stat line updates after each game. Join your team with a code.</p>
             <p class="more">Career stats and game-by-game trends too.</p>
@@ -558,7 +569,7 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
       <article class="station station--league" id="leagues" data-station="3">
         <div class="station__inner">
           <div class="copy">
-            <p class="station__base"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="4" width="12" height="12" transform="rotate(45 10 10)" fill="currentColor"/></svg>Third base · League managers</p>
+            <p class="station__base"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="4" width="12" height="12" transform="rotate(45 10 10)" fill="currentColor"/></svg>Second base · League managers</p>
             <h2>One hit. The whole league updates.</h2>
             <p class="lede">Standings and stat leaders build themselves from the scores teams enter, so nobody in the league office re-types results. Try it.</p>
             <p class="more">Divisions, schedule, announcements and season boundaries included. League passes open January 2027.</p>
@@ -592,7 +603,7 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
       <article class="station" id="tournaments" data-station="4">
         <div class="station__inner">
           <div class="copy">
-            <p class="station__base"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3 H17 V10 L10 17 L3 10 Z" fill="currentColor"/></svg>Heading home · Tournaments</p>
+            <p class="station__base"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="4" width="12" height="12" transform="rotate(45 10 10)" fill="currentColor"/></svg>Third base · Tournaments</p>
             <h2>Brackets that build themselves.</h2>
             <p class="lede">Each team joins with its own code. Round robin, single elimination and double elimination for fields of 4 to 10 teams.</p>
             <p class="more">See a bracket preview before everyone has joined.</p>
@@ -601,37 +612,33 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
           <div class="visual">
             <div class="fmt-graphics">
               <div class="fmt-graphic" data-fmt="rr" hidden>
-            <svg class="bracket rr" viewBox="0 0 520 300" role="img" aria-label="Round robin: six teams, every team plays every other team once, 15 games">
-  <path class="b draw" style="--d:0" pathLength="1" d="M46 34 H274 V262 H46 Z"/>
-  <text class="fadein" style="--d:0.05" x="57" y="24">S1</text><text class="fadein" style="--d:0.05" x="12" y="58">S1</text>
-  <rect class="diag fadein" style="--d:0.08" x="49" y="37" width="32" height="32" rx="5"/>
-  <text class="fadein" style="--d:0.05" x="95" y="24">S2</text><text class="fadein" style="--d:0.05" x="12" y="96">S2</text>
-  <rect class="diag fadein" style="--d:0.08" x="87" y="75" width="32" height="32" rx="5"/>
-  <text class="fadein" style="--d:0.05" x="133" y="24">S3</text><text class="fadein" style="--d:0.05" x="12" y="134">S3</text>
-  <rect class="diag fadein" style="--d:0.08" x="125" y="113" width="32" height="32" rx="5"/>
-  <text class="fadein" style="--d:0.05" x="171" y="24">S4</text><text class="fadein" style="--d:0.05" x="12" y="172">S4</text>
-  <rect class="diag fadein" style="--d:0.08" x="163" y="151" width="32" height="32" rx="5"/>
-  <text class="fadein" style="--d:0.05" x="209" y="24">S5</text><text class="fadein" style="--d:0.05" x="12" y="210">S5</text>
-  <rect class="diag fadein" style="--d:0.08" x="201" y="189" width="32" height="32" rx="5"/>
-  <text class="fadein" style="--d:0.05" x="247" y="24">S6</text><text class="fadein" style="--d:0.05" x="12" y="248">S6</text>
-  <rect class="diag fadein" style="--d:0.08" x="239" y="227" width="32" height="32" rx="5"/>
-  <rect class="cell fadein" style="--d:0.120" x="87" y="37" width="32" height="32" rx="5"/>
-  <rect class="cell fadein" style="--d:0.155" x="125" y="37" width="32" height="32" rx="5"/>
-  <rect class="cell fadein" style="--d:0.190" x="163" y="37" width="32" height="32" rx="5"/>
-  <rect class="cell fadein" style="--d:0.225" x="201" y="37" width="32" height="32" rx="5"/>
-  <rect class="cell fadein" style="--d:0.260" x="239" y="37" width="32" height="32" rx="5"/>
-  <rect class="cell fadein" style="--d:0.295" x="125" y="75" width="32" height="32" rx="5"/>
-  <rect class="cell fadein" style="--d:0.330" x="163" y="75" width="32" height="32" rx="5"/>
-  <rect class="cell fadein" style="--d:0.365" x="201" y="75" width="32" height="32" rx="5"/>
-  <rect class="cell fadein" style="--d:0.400" x="239" y="75" width="32" height="32" rx="5"/>
-  <rect class="cell fadein" style="--d:0.435" x="163" y="113" width="32" height="32" rx="5"/>
-  <rect class="cell fadein" style="--d:0.470" x="201" y="113" width="32" height="32" rx="5"/>
-  <rect class="cell fadein" style="--d:0.505" x="239" y="113" width="32" height="32" rx="5"/>
-  <rect class="cell fadein" style="--d:0.540" x="201" y="151" width="32" height="32" rx="5"/>
-  <rect class="cell fadein" style="--d:0.575" x="239" y="151" width="32" height="32" rx="5"/>
-  <rect class="cell fadein" style="--d:0.610" x="239" y="189" width="32" height="32" rx="5"/>
-  <text class="big fadein" style="--d:0.66" x="330" y="150">15 games</text>
-  <text class="lab2 fadein" style="--d:0.7" x="330" y="176">6 teams, everyone plays</text><text class="lab2 fadein" style="--d:0.7" x="330" y="196">everyone once</text>
+            <svg class="bracket rr" viewBox="0 0 520 300" role="img" aria-label="Round robin in pools of 4: two pools of four teams, every team plays the other three in its pool, 6 games per pool, 12 games in all">
+  <path class="game draw" style="--d:0.10" pathLength="1" d="M77 82 L193 82"/>
+  <path class="game draw" style="--d:0.17" pathLength="1" d="M193 198 L77 198"/>
+  <path class="game draw" style="--d:0.24" pathLength="1" d="M77 82 L77 198"/>
+  <path class="game draw" style="--d:0.31" pathLength="1" d="M193 82 L193 198"/>
+  <path class="game draw" style="--d:0.38" pathLength="1" d="M77 82 L193 198"/>
+  <path class="game draw" style="--d:0.45" pathLength="1" d="M193 82 L77 198"/>
+  <g class="fadein" style="--d:0.02"><circle class="team" cx="77" cy="82" r="19"/><text class="tn" x="77" y="87" text-anchor="middle">A1</text></g>
+  <g class="fadein" style="--d:0.02"><circle class="team" cx="193" cy="82" r="19"/><text class="tn" x="193" y="87" text-anchor="middle">A2</text></g>
+  <g class="fadein" style="--d:0.02"><circle class="team" cx="193" cy="198" r="19"/><text class="tn" x="193" y="203" text-anchor="middle">A3</text></g>
+  <g class="fadein" style="--d:0.02"><circle class="team" cx="77" cy="198" r="19"/><text class="tn" x="77" y="203" text-anchor="middle">A4</text></g>
+  <text class="tag fadein" style="--d:0.02" x="135" y="48" text-anchor="middle">POOL A</text>
+  <text class="lab2 fadein" style="--d:0.52" x="135" y="238" text-anchor="middle">6 games</text>
+  <path class="game draw" style="--d:0.14" pathLength="1" d="M327 82 L443 82"/>
+  <path class="game draw" style="--d:0.21" pathLength="1" d="M443 198 L327 198"/>
+  <path class="game draw" style="--d:0.28" pathLength="1" d="M327 82 L327 198"/>
+  <path class="game draw" style="--d:0.35" pathLength="1" d="M443 82 L443 198"/>
+  <path class="game draw" style="--d:0.42" pathLength="1" d="M327 82 L443 198"/>
+  <path class="game draw" style="--d:0.49" pathLength="1" d="M443 82 L327 198"/>
+  <g class="fadein" style="--d:0.02"><circle class="team" cx="327" cy="82" r="19"/><text class="tn" x="327" y="87" text-anchor="middle">B1</text></g>
+  <g class="fadein" style="--d:0.02"><circle class="team" cx="443" cy="82" r="19"/><text class="tn" x="443" y="87" text-anchor="middle">B2</text></g>
+  <g class="fadein" style="--d:0.02"><circle class="team" cx="443" cy="198" r="19"/><text class="tn" x="443" y="203" text-anchor="middle">B3</text></g>
+  <g class="fadein" style="--d:0.02"><circle class="team" cx="327" cy="198" r="19"/><text class="tn" x="327" y="203" text-anchor="middle">B4</text></g>
+  <text class="tag fadein" style="--d:0.02" x="385" y="48" text-anchor="middle">POOL B</text>
+  <text class="lab2 fadein" style="--d:0.55" x="385" y="238" text-anchor="middle">6 games</text>
+  <text class="big fadein" style="--d:0.66" x="260" y="150" text-anchor="middle">12</text>
+  <text class="lab2 fadein" style="--d:0.66" x="260" y="172" text-anchor="middle">games</text>
 </svg>
               </div>
               <div class="fmt-graphic on" data-fmt="se">
@@ -949,6 +956,7 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
   var mapDot = document.querySelector(".map__dot");
   var mapRun = document.querySelector(".map__run");
   var mapBags = document.querySelectorAll(".map__bag");
+  var mapHome = document.querySelector(".map__home");
   var mapBase = document.querySelector(".map__base");
   var mapRole = document.querySelector(".map__role");
   var mapBtn = document.querySelector(".map");
@@ -957,8 +965,8 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
   var nextBtn = document.querySelector(".step--next");
   var prevLabel = document.querySelector("[data-prev-label]");
   var nextLabel = document.querySelector("[data-next-label]");
-  var NAMES = [["Home plate", "Start here"], ["First base", "Coaches"], ["Second base", "Players"], ["Third base", "League managers"], ["Heading home", "Tournaments"], ["Home plate", "Safe"]];
-  var STEP = ["Home", "First base", "Second base", "Third base", "Head home", "Score"];
+  var NAMES = [["On deck", "Start here"], ["Batter's box", "Coaches"], ["First base", "Players"], ["Second base", "League managers"], ["Third base", "Tournaments"], ["Home plate", "Safe"]];
+  var STEP = ["On deck", "Batter's box", "First base", "Second base", "Third base", "Home"];
   var on = false, W = 1, vh = innerHeight, cur = 0, current = -1, runs = 0;
   var ticking = false, idleTimer = null, autoTimer = null;
 
@@ -999,7 +1007,7 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
     });
   }
   function mapPoint(s) {
-    var P = [[0, 22], [22, 0], [0, -22], [-22, 0], [-11, 11], [0, 22]];
+    var P = [[-21, 25], [0, 22], [22, 0], [0, -22], [-22, 0], [0, 22]];
     var i = Math.max(0, Math.min(4, Math.floor(s))), f = Math.max(0, Math.min(1, s - i));
     return [P[i][0] + (P[i + 1][0] - P[i][0]) * f, P[i][1] + (P[i + 1][1] - P[i][1]) * f];
   }
@@ -1008,7 +1016,8 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
     layers.forEach(function (l) { l.style.transform = "translate3d(" + (-cur * W * parseFloat(l.dataset.rate)) + "px,0,0)"; });
     var mp = mapPoint(cur);
     mapDot.setAttribute("cx", mp[0].toFixed(2)); mapDot.setAttribute("cy", mp[1].toFixed(2));
-    mapRun.setAttribute("stroke-dashoffset", (1 - Math.min(1, cur / 4)).toFixed(3));
+    mapRun.setAttribute("stroke-dashoffset", (1 - Math.max(0, Math.min(1, (cur - 1) / 4))).toFixed(3));
+    mapHome.setAttribute("fill", cur > 4.95 ? "#D4AF37" : "#EDEAE2");
     Array.prototype.forEach.call(mapBags, function (b) { b.setAttribute("fill", cur >= +b.dataset.i - 0.05 ? "#D4AF37" : "#EDEAE2"); });
     var near = Math.round(cur);
     if (mapRole.textContent !== NAMES[near][1]) { mapBase.textContent = NAMES[near][0]; mapRole.textContent = NAMES[near][1]; markCurrent(near); }
@@ -1028,6 +1037,7 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
     nextLabel.textContent = i === 5 ? "See passes" : STEP[i + 1];
     nextBtn.setAttribute("aria-label", i === 5 ? "See passes" : "Run to " + NAMES[i + 1][0].toLowerCase());
     prevBtn.setAttribute("aria-label", "Back to " + NAMES[Math.max(0, i - 1)][0].toLowerCase());
+    root.classList.toggle("at-home", i === 5);
     var nr = i === 5 ? 1 : 0;
     if (nr !== runs) { runs = nr; runsEl.textContent = runs; var b = runsEl.parentNode; b.classList.remove("flip"); void b.offsetWidth; b.classList.add("flip"); }
     clearTimeout(autoTimer);
