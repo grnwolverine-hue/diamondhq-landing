@@ -17,6 +17,8 @@
 @font-face { font-family: "Barlow"; src: url(assets/fonts/barlow-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Barlow"; src: url(assets/fonts/barlow-latin-600-normal.woff2) format("woff2"); font-weight: 600; font-display: swap; }
 @font-face { font-family: "Barlow"; src: url(assets/fonts/barlow-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; src: url(assets/fonts/barlow-condensed-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Inter"; src: url(assets/fonts/inter-latin-500-normal.woff2) format("woff2"); font-weight: 500; font-display: swap; }
 
 :root {
   --sc-canvas: #0B0D12;  --sc-surface: #151821;
@@ -189,16 +191,28 @@ a { color: inherit; }
 .visual { position: relative; }
 .paper { background: #ECE6D6; color: #22201B; border-radius: 6px; padding: 18px 18px 14px; box-shadow: var(--sc-e3); transform: rotate(-1.5deg); max-width: 520px; }
 .paper__head { display: flex; justify-content: space-between; font-weight: 700; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; color: #5C574B; margin-bottom: 8px; }
-.paper svg { width: 100%; height: auto; display: block; }
+.paper svg { width: 100%; height: auto; max-height: clamp(110px, 19vh, 200px); display: block; }
 .paper .ink { fill: none; stroke: #23314F; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .paper .ink-t { fill: #23314F; font: 700 15px var(--sc-font-text); }
 .paper .grid { stroke: #B9B19D; stroke-width: 1; fill: none; }
 .paper .lab { fill: #6E6858; font: 600 11px var(--sc-font-text); }
 .draw { stroke-dasharray: 1; stroke-dashoffset: calc(1 - clamp(0, (var(--p) - var(--d, 0)) * 3.2, 1)); }
 .fadein { opacity: clamp(0, (var(--p) - var(--d, 0)) * 4, 1); }
-.tap-note { display: flex; align-items: center; gap: 14px; margin-top: var(--sc-5); opacity: clamp(0, (var(--p) - 0.55) * 4, 1); }
-.tap-note .chip { font-family: var(--sc-font-display); font-size: 1.6rem; letter-spacing: 0.08em; background: var(--sc-accent); color: var(--sc-accent-ink); padding: 8px 16px 4px; border-radius: 8px; box-shadow: var(--sc-e2); }
-.tap-note p { color: var(--sc-ink-soft); font-size: var(--sc-t-base); }
+/* Scorekeeper action pad: same grid, colours, code-over-label and radius as OutcomeButtons in the app */
+.pad16-wrap { margin-top: var(--sc-4); max-width: 520px; }
+.pad16-note { font-size: 0.86rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--sc-ink-soft); margin-bottom: 8px; }
+.pad16 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ob { height: clamp(44px, 6.2vh, 60px); padding: 0; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer;
+  font: 500 12.5px/1.1 "Inter", var(--sc-font-text); color: #C9CED6; transition: transform 120ms var(--sc-ease-out), filter 150ms var(--sc-ease-out); }
+.ob b { font: 700 clamp(20px, 2.9vh, 26px)/1 "Barlow Condensed", var(--sc-font-display); }
+.ob:active, .ob.pressed { transform: scale(0.95); filter: brightness(1.35); }
+@media (hover: hover) and (pointer: fine) { .ob:hover { filter: brightness(1.2); } }
+.ob--hits { background: #14211A; border: 1px solid #28543A; } .ob--hits b { color: #5BD68A; }
+.ob--outs { background: #241617; border: 1px solid #5A2B2B; } .ob--outs b { color: #FF7B7B; }
+.ob--other { background: #141C2B; border: 1px solid #2D4670; } .ob--other b { color: #7DB3FF; }
+.paper .ink-new { fill: #23314F; font: 700 22px var(--sc-font-text); animation: inkin 420ms var(--sc-ease-out) both; }
+@keyframes inkin { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .feature-line { margin-top: var(--sc-5); color: var(--sc-ink-soft); font-size: var(--sc-t-sm); line-height: 1.7; max-width: 50ch; }
 
 .card { background: linear-gradient(#1A1E28, #12151D); border: 1px solid color-mix(in oklab, var(--sc-ink) 12%, transparent); border-radius: 14px; padding: 22px; box-shadow: var(--sc-e3), var(--sc-edge); max-width: 460px; }
@@ -241,8 +255,22 @@ a { color: inherit; }
 .bracket .w { fill: none; stroke: var(--sc-accent); stroke-width: 3; }
 .bracket rect { fill: #151821; stroke: color-mix(in oklab, var(--sc-ink) 22%, transparent); }
 .bracket text { fill: var(--sc-ink-soft); font: 600 12px var(--sc-font-text); }
+.fmt-graphics { position: relative; max-width: 520px; }
+.fmt-graphic { --p: 0; }
+.fmt-graphic[hidden] { display: none; }
+.circuit-on .fmt-graphic.on, .fmt-graphic.on { --p: 1; transition: --p 1.4s cubic-bezier(0.3, 0.7, 0.3, 1); }
+html:not(.circuit-on) .fmt-graphic { --p: 1; }
+.rr .cell { fill: color-mix(in oklab, var(--sc-accent) 70%, #151821); }
+.rr .diag { fill: #151821; stroke: color-mix(in oklab, var(--sc-ink) 14%, transparent); }
+.rr .big { fill: var(--sc-ink); font: 400 44px var(--sc-font-display); letter-spacing: 0.02em; }
+.rr .lab2 { fill: var(--sc-ink-soft); font: 600 13px var(--sc-font-text); }
+.bracket .tag { fill: var(--sc-accent); font: 400 15px var(--sc-font-display); letter-spacing: 0.12em; }
 .formats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--sc-4); }
-.formats span { border: 1px solid color-mix(in oklab, var(--sc-ink) 22%, transparent); border-radius: 6px; padding: 6px 10px; font-size: 0.92rem; font-weight: 600; }
+.formats button { min-height: 44px; padding: 0 14px; border-radius: 8px; cursor: pointer; font: 600 0.95rem var(--sc-font-text); color: var(--sc-ink);
+  background: transparent; border: 1.5px solid color-mix(in oklab, var(--sc-ink) 26%, transparent); transition: background-color 150ms var(--sc-ease-out), border-color 150ms var(--sc-ease-out), transform 120ms var(--sc-ease-out); }
+.formats button:active { transform: scale(0.97); }
+.formats button[aria-pressed="true"] { background: var(--sc-accent); color: var(--sc-accent-ink); border-color: var(--sc-accent); }
+@media (hover: hover) and (pointer: fine) { .formats button[aria-pressed="false"]:hover { border-color: var(--sc-accent); } }
 
 /* safe at home */
 .station--score .station__inner { grid-template-columns: 1fr; text-align: left; }
@@ -314,6 +342,11 @@ a { color: inherit; }
   .circuit-on .station--home, .circuit-on .station--score { padding-top: calc(var(--bar-h) + clamp(16px, 6vh, 64px)); }
   .station__base { margin-bottom: var(--sc-2); }
   .paper { padding: 12px; }
+  .ob { height: 50px; font-size: 10.5px; border-radius: 10px; } .ob b { font-size: 21px; }
+  .pad16 { gap: 5px; }
+  .formats .xl { display: none; }
+  .formats { gap: 6px; flex-wrap: nowrap; } .formats button { min-height: 42px; padding: 0 12px; font-size: 0.9rem; } .pad16-note { font-size: 0.74rem; margin-bottom: 6px; }
+  .station--coach .paper svg { max-height: 120px; }
   .paper__head { font-size: 0.72rem; }
   .card { padding: 16px; }
   .line dd { font-size: 1.45rem; }
@@ -344,7 +377,8 @@ a { color: inherit; }
   .tables { margin-top: 8px; gap: 6px; }
   .tbl li { padding: 3px 6px; font-size: 0.8rem; }
   .status { font-size: 0.8rem; margin-top: 6px; }
-  .formats, .station .tap-note { display: none; }
+  .station--coach .paper { display: none; }
+  .fmt-graphic svg { max-height: 150px; }
   .paper svg { max-height: 150px; }
   .bracket { max-height: 190px; }
 }
@@ -440,7 +474,7 @@ a { color: inherit; }
       </article>
 
       <!-- FIRST BASE: COACHES -->
-      <article class="station" id="coaches" data-station="1">
+      <article class="station station--coach" id="coaches" data-station="1">
         <div class="station__inner">
           <div class="copy">
             <p class="station__base"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="4" width="12" height="12" transform="rotate(45 10 10)" fill="currentColor"/></svg>First base · Coaches</p>
@@ -451,7 +485,7 @@ a { color: inherit; }
           <div class="visual">
             <div class="paper">
               <div class="paper__head"><span>Scorebook</span><span>Inn 1 · 2 · 3</span></div>
-              <svg viewBox="0 0 480 190" role="img" aria-label="A paper scorebook being filled in by hand">
+              <svg viewBox="0 0 480 190" role="img" aria-label="A paper scorebook being filled in by hand" data-scorebook>
                 <g class="grid"><rect x="1" y="1" width="478" height="188"/><line x1="120" y1="1" x2="120" y2="189"/><line x1="240" y1="1" x2="240" y2="189"/><line x1="360" y1="1" x2="360" y2="189"/><line x1="1" y1="63" x2="479" y2="63"/><line x1="1" y1="126" x2="479" y2="126"/></g>
                 <text class="lab" x="10" y="24">Batter 1</text><text class="lab" x="10" y="87">Batter 2</text><text class="lab" x="10" y="150">Batter 3</text>
                 <!-- batter 1: single, runner to 2nd -->
@@ -467,7 +501,28 @@ a { color: inherit; }
                 <path class="ink draw" style="--d:0.44" pathLength="1" d="M140 150 l18 -10 l-14 14 l20 -12 l-16 16 l22 -12"/>
               </svg>
             </div>
-            <div class="tap-note"><span class="chip">SINGLE</span><p>Or one tap, with undo.</p></div>
+            <div class="pad16-wrap">
+              <p class="pad16-note">Or tap it on Scorekeeper's action pad. Try one:</p>
+              <div class="pad16" role="group" aria-label="Scorekeeper action pad">
+                <button type="button" class="ob ob--hits" data-code="1B" data-label="Single"><b>1B</b>Single</button>
+                <button type="button" class="ob ob--hits" data-code="2B" data-label="Double"><b>2B</b>Double</button>
+                <button type="button" class="ob ob--hits" data-code="3B" data-label="Triple"><b>3B</b>Triple</button>
+                <button type="button" class="ob ob--hits" data-code="HR" data-label="Home Run"><b>HR</b>Home Run</button>
+                <button type="button" class="ob ob--hits" data-code="BUNT" data-label="Bunt"><b>BUNT</b>Bunt</button>
+                <button type="button" class="ob ob--outs" data-code="K" data-label="Strikeout"><b>K</b>Strikeout</button>
+                <button type="button" class="ob ob--outs" data-code="GO" data-label="Ground Out"><b>GO</b>Ground Out</button>
+                <button type="button" class="ob ob--outs" data-code="FO" data-label="Fly Out"><b>FO</b>Fly Out</button>
+                <button type="button" class="ob ob--other" data-code="E" data-label="Error"><b>E</b>Error</button>
+                <button type="button" class="ob ob--outs" data-code="LO" data-label="Line Out"><b>LO</b>Line Out</button>
+                <button type="button" class="ob ob--outs" data-code="PO" data-label="Pop Out"><b>PO</b>Pop Out</button>
+                <button type="button" class="ob ob--outs" data-code="DP" data-label="Double Play"><b>DP</b>Double Play</button>
+                <button type="button" class="ob ob--other" data-code="BB" data-label="Walk"><b>BB</b>Walk</button>
+                <button type="button" class="ob ob--other" data-code="SH" data-label="Sac Bunt"><b>SH</b>Sac Bunt</button>
+                <button type="button" class="ob ob--other" data-code="SF" data-label="Sac Fly"><b>SF</b>Sac Fly</button>
+                <button type="button" class="ob ob--other" data-code="FC" data-label="Fielder's Ch."><b>FC</b>Fielder's Ch.</button>
+              </div>
+              <p class="sr-only" aria-live="polite" data-pad-status></p>
+            </div>
           </div>
         </div>
       </article>
@@ -544,7 +599,43 @@ a { color: inherit; }
             <span class="soon">Coming January 2027</span>
           </div>
           <div class="visual">
-            <svg class="bracket" viewBox="0 0 520 300" role="img" aria-label="An eight-team bracket drawing itself">
+            <div class="fmt-graphics">
+              <div class="fmt-graphic" data-fmt="rr" hidden>
+            <svg class="bracket rr" viewBox="0 0 520 300" role="img" aria-label="Round robin: six teams, every team plays every other team once, 15 games">
+  <path class="b draw" style="--d:0" pathLength="1" d="M46 34 H274 V262 H46 Z"/>
+  <text class="fadein" style="--d:0.05" x="57" y="24">S1</text><text class="fadein" style="--d:0.05" x="12" y="58">S1</text>
+  <rect class="diag fadein" style="--d:0.08" x="49" y="37" width="32" height="32" rx="5"/>
+  <text class="fadein" style="--d:0.05" x="95" y="24">S2</text><text class="fadein" style="--d:0.05" x="12" y="96">S2</text>
+  <rect class="diag fadein" style="--d:0.08" x="87" y="75" width="32" height="32" rx="5"/>
+  <text class="fadein" style="--d:0.05" x="133" y="24">S3</text><text class="fadein" style="--d:0.05" x="12" y="134">S3</text>
+  <rect class="diag fadein" style="--d:0.08" x="125" y="113" width="32" height="32" rx="5"/>
+  <text class="fadein" style="--d:0.05" x="171" y="24">S4</text><text class="fadein" style="--d:0.05" x="12" y="172">S4</text>
+  <rect class="diag fadein" style="--d:0.08" x="163" y="151" width="32" height="32" rx="5"/>
+  <text class="fadein" style="--d:0.05" x="209" y="24">S5</text><text class="fadein" style="--d:0.05" x="12" y="210">S5</text>
+  <rect class="diag fadein" style="--d:0.08" x="201" y="189" width="32" height="32" rx="5"/>
+  <text class="fadein" style="--d:0.05" x="247" y="24">S6</text><text class="fadein" style="--d:0.05" x="12" y="248">S6</text>
+  <rect class="diag fadein" style="--d:0.08" x="239" y="227" width="32" height="32" rx="5"/>
+  <rect class="cell fadein" style="--d:0.120" x="87" y="37" width="32" height="32" rx="5"/>
+  <rect class="cell fadein" style="--d:0.155" x="125" y="37" width="32" height="32" rx="5"/>
+  <rect class="cell fadein" style="--d:0.190" x="163" y="37" width="32" height="32" rx="5"/>
+  <rect class="cell fadein" style="--d:0.225" x="201" y="37" width="32" height="32" rx="5"/>
+  <rect class="cell fadein" style="--d:0.260" x="239" y="37" width="32" height="32" rx="5"/>
+  <rect class="cell fadein" style="--d:0.295" x="125" y="75" width="32" height="32" rx="5"/>
+  <rect class="cell fadein" style="--d:0.330" x="163" y="75" width="32" height="32" rx="5"/>
+  <rect class="cell fadein" style="--d:0.365" x="201" y="75" width="32" height="32" rx="5"/>
+  <rect class="cell fadein" style="--d:0.400" x="239" y="75" width="32" height="32" rx="5"/>
+  <rect class="cell fadein" style="--d:0.435" x="163" y="113" width="32" height="32" rx="5"/>
+  <rect class="cell fadein" style="--d:0.470" x="201" y="113" width="32" height="32" rx="5"/>
+  <rect class="cell fadein" style="--d:0.505" x="239" y="113" width="32" height="32" rx="5"/>
+  <rect class="cell fadein" style="--d:0.540" x="201" y="151" width="32" height="32" rx="5"/>
+  <rect class="cell fadein" style="--d:0.575" x="239" y="151" width="32" height="32" rx="5"/>
+  <rect class="cell fadein" style="--d:0.610" x="239" y="189" width="32" height="32" rx="5"/>
+  <text class="big fadein" style="--d:0.66" x="330" y="150">15 games</text>
+  <text class="lab2 fadein" style="--d:0.7" x="330" y="176">6 teams, everyone plays</text><text class="lab2 fadein" style="--d:0.7" x="330" y="196">everyone once</text>
+</svg>
+              </div>
+              <div class="fmt-graphic on" data-fmt="se">
+            <svg class="bracket" viewBox="0 0 520 300" role="img" aria-label="Single elimination: an eight-team bracket">
               <g class="fadein" style="--d:0">
                 <rect x="4" y="10" width="110" height="28" rx="5"/><rect x="4" y="46" width="110" height="28" rx="5"/>
                 <rect x="4" y="84" width="110" height="28" rx="5"/><rect x="4" y="120" width="110" height="28" rx="5"/>
@@ -563,7 +654,34 @@ a { color: inherit; }
               <rect class="fadein" style="--d:0.62" x="410" y="136" width="104" height="34" rx="5"/>
               <text class="fadein" style="--d:0.62" x="426" y="158" fill="#D4AF37">Champion</text>
             </svg>
-            <div class="formats"><span>Round robin</span><span>Single elimination</span><span>Double elimination</span></div>
+              </div>
+              <div class="fmt-graphic" data-fmt="de" hidden>
+            <svg class="bracket" viewBox="0 0 520 300" role="img" aria-label="Double elimination: four teams, a winners bracket, a losers bracket and a grand final">
+  <text class="tag fadein" style="--d:0" x="4" y="12">WINNERS</text>
+  <g class="fadein" style="--d:0.02">
+    <rect x="4" y="20" width="110" height="26" rx="5"/><rect x="4" y="52" width="110" height="26" rx="5"/>
+    <rect x="4" y="92" width="110" height="26" rx="5"/><rect x="4" y="124" width="110" height="26" rx="5"/>
+    <text x="14" y="38">Seed 1</text><text x="14" y="70">Seed 4</text><text x="14" y="110">Seed 2</text><text x="14" y="142">Seed 3</text>
+  </g>
+  <path class="b draw" style="--d:0.08" pathLength="1" d="M114 33 H140 V65 H114 M140 49 H180"/>
+  <path class="b draw" style="--d:0.12" pathLength="1" d="M114 105 H140 V137 H114 M140 121 H180"/>
+  <path class="b draw" style="--d:0.2" pathLength="1" d="M180 49 H220 V121 H180 M220 85 H330"/>
+  <text class="tag fadein" style="--d:0.26" x="4" y="184">LOSERS</text>
+  <g class="fadein" style="--d:0.28">
+    <rect x="4" y="192" width="110" height="26" rx="5"/><rect x="4" y="224" width="110" height="26" rx="5"/>
+    <rect x="120" y="262" width="120" height="26" rx="5"/>
+    <text x="14" y="210">Loser game 1</text><text x="14" y="242">Loser game 2</text><text x="130" y="280">Loser W final</text>
+  </g>
+  <path class="b draw" style="--d:0.34" pathLength="1" d="M114 205 H140 V237 H114 M140 221 H200"/>
+  <path class="b draw" style="--d:0.42" pathLength="1" d="M200 221 H260 V275 H240 M260 248 H330"/>
+  <text class="tag fadein" style="--d:0.5" x="404" y="140">GRAND FINAL</text>
+  <path class="w draw" style="--d:0.52" pathLength="1" d="M330 85 H370 V248 H330 M370 166 H404"/>
+  <rect class="fadein" style="--d:0.66" x="404" y="150" width="110" height="34" rx="5"/>
+  <text class="fadein" style="--d:0.66" x="420" y="172" fill="#D4AF37">Champion</text>
+</svg>
+              </div>
+            </div>
+            <div class="formats" role="group" aria-label="Tournament format"><button type="button" data-fmt-btn="rr" aria-pressed="false">Round robin</button><button type="button" data-fmt-btn="se" aria-pressed="true" aria-label="Single elimination">Single<span class="xl"> elimination</span></button><button type="button" data-fmt-btn="de" aria-pressed="false" aria-label="Double elimination">Double<span class="xl"> elimination</span></button></div>
           </div>
         </div>
       </article>
@@ -782,6 +900,40 @@ a { color: inherit; }
   undoBtn.addEventListener("click", function () { userTouched = true; reset("Undone. Back to two out in the bottom 7th."); });
   reset();
 
+  /* ------------------------------------------------- the action pad -- */
+  /* Each tap on the real pad pencils the play into the next empty box of the paper scorebook. */
+  var book = document.querySelector("[data-scorebook]");
+  var padStatus = document.querySelector("[data-pad-status]");
+  var EMPTY = [[0, 2], [0, 3], [1, 1], [1, 3], [2, 1], [2, 2]];   // [batter row, inning column] not already written
+  var filled = 0;
+  Array.prototype.forEach.call(document.querySelectorAll(".pad16 .ob"), function (b) {
+    b.addEventListener("click", function () {
+      if (filled >= EMPTY.length) { Array.prototype.forEach.call(book.querySelectorAll(".ink-new"), function (n) { n.remove(); }); filled = 0; }
+      var cell = EMPTY[filled++];
+      var t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      t.setAttribute("class", "ink-new");
+      t.setAttribute("x", cell[1] * 120 + 22); t.setAttribute("y", cell[0] * 63 + 42);
+      t.textContent = b.dataset.code;
+      book.appendChild(t);
+      b.classList.add("pressed"); setTimeout(function () { b.classList.remove("pressed"); }, 160);
+      padStatus.textContent = b.dataset.label + " recorded for batter " + (cell[0] + 1) + ", inning " + cell[1] + ".";
+    });
+  });
+
+  /* ------------------------------------------------ tournament formats -- */
+  var fmtBtns = document.querySelectorAll("[data-fmt-btn]");
+  function showFormat(name) {
+    Array.prototype.forEach.call(fmtBtns, function (b) { b.setAttribute("aria-pressed", String(b.dataset.fmtBtn === name)); });
+    Array.prototype.forEach.call(document.querySelectorAll(".fmt-graphic"), function (g) {
+      var mine = g.dataset.fmt === name;
+      g.hidden = !mine;
+      g.classList.remove("on");
+      if (mine) { void g.offsetWidth; g.classList.add("on"); }
+    });
+  }
+  Array.prototype.forEach.call(fmtBtns, function (b) { b.addEventListener("click", function () { showFormat(b.dataset.fmtBtn); }); });
+  function currentFormat() { var on = document.querySelector('[data-fmt-btn][aria-pressed="true"]'); return on ? on.dataset.fmtBtn : "se"; }
+
   /* ------------------------------------------------------- the circuit -- */
   /* The field is a native sideways scroller: one swipe (or one arrow tap) = one base.
      Vertical scrolling is left alone, so scrolling down goes straight to the passes. */
@@ -870,6 +1022,7 @@ a { color: inherit; }
     current = i;
     if (!drag) target = i;
     stations.forEach(function (st, j) { st.classList.toggle("arrived", j === i); });
+    if (i === 4) showFormat(currentFormat());
     prevBtn.hidden = i === 0;
     prevLabel.textContent = STEP[Math.max(0, i - 1)];
     nextLabel.textContent = i === 5 ? "See passes" : STEP[i + 1];
