@@ -51,9 +51,12 @@ a { color: inherit; }
 .map svg { width: 50px; height: 50px; overflow: visible; }
 .map__where { font-family: var(--sc-font-display); font-size: 1.15rem; letter-spacing: 0.06em; line-height: 1; text-align: left; color: var(--sc-ink-soft); min-width: 9.5em; }
 .map__where b { display: block; color: var(--sc-ink); font-weight: 400; font-size: 1.35rem; }
-.board { display: flex; align-items: stretch; border: 1px solid color-mix(in oklab, var(--sc-accent) 45%, transparent); border-radius: 6px; overflow: hidden; font-family: var(--sc-font-display); line-height: 1; }
-.board span { padding: 7px 8px 5px; font-size: 0.95rem; letter-spacing: 0.1em; color: var(--sc-ink-soft); background: color-mix(in oklab, var(--sc-surface) 70%, transparent); }
-.board b { font-weight: 400; width: 1.6em; display: grid; place-items: center; font-size: 1.5rem; color: var(--sc-accent); background: #06070A; perspective: 200px; }
+/* Scoreboard: HOME and AWAY, old ballpark style */
+.board { display: flex; align-items: stretch; border: 1px solid color-mix(in oklab, var(--sc-accent) 45%, transparent); border-radius: 6px; overflow: hidden; font-family: var(--sc-font-display); line-height: 1; background: #06070A; }
+.board__cell { display: flex; flex-direction: column; align-items: center; min-width: 3.4em; }
+.board__cell + .board__cell { border-left: 1px solid color-mix(in oklab, var(--sc-accent) 30%, transparent); }
+.board span { width: 100%; text-align: center; padding: 4px 6px 2px; font-size: 0.72rem; letter-spacing: 0.14em; color: var(--sc-ink-soft); background: color-mix(in oklab, var(--sc-surface) 80%, transparent); }
+.board b { font-weight: 400; display: grid; place-items: center; font-size: 1.45rem; padding: 2px 0 1px; color: var(--sc-accent); perspective: 200px; }
 .board b i { font-style: normal; display: block; padding-top: 3px; }
 .board b.flip i { animation: flip 520ms var(--sc-ease-out); }
 @keyframes flip { 0% { transform: rotateX(90deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
@@ -347,7 +350,7 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
   .bar__brand span, .map__where { display: none; }
   .map { padding: 4px; }
   .map svg { width: 44px; height: 44px; }
-  .board span { display: none; }
+  .board__cell { min-width: 2.9em; } .board span { font-size: 0.62rem; letter-spacing: 0.1em; padding: 3px 4px 1px; } .board b { font-size: 1.2rem; }
   .bar .btn { min-height: 44px; padding: 0 14px; font-size: 0.95rem; }
   .step { min-height: 48px; font-size: 1.1rem; padding: 0 14px 0 12px; gap: 6px; }
   .step--prev { padding: 0 12px 0 10px; }
@@ -425,7 +428,7 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
     </svg>
     <span class="map__where" aria-live="polite"><span class="map__base">On deck</span><b class="map__role">Start here</b></span>
   </button>
-  <div class="board" aria-label="Runs scored"><span>RUNS</span><b class="tnum" aria-live="polite"><i class="runs">0</i></b></div>
+  <div class="board" role="group" aria-label="Scoreboard"><div class="board__cell"><span>HOME</span><b class="tnum" aria-live="polite" aria-label="Home score"><i class="runs">0</i></b></div><div class="board__cell"><span>AWAY</span><b class="tnum" aria-label="Away score"><i>0</i></b></div></div>
   <a class="btn" href="#passes" data-go="pass">Get scoring</a>
 </header>
 
