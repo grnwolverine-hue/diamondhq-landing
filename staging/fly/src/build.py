@@ -1,5 +1,5 @@
 # Builds staging/fly/index.html: the ballpark fly-through.
-# Dec 9 (v3): base-to-base PLAYER, not a scroll scrub. One swipe / wheel flick / key / tap plays the clips
+# Dec 9 (v4): base-to-base PLAYER, button-only (forward up-arrow, back down-arrow; "Start" label at the open). Arrow keys too.
 # as normal video (smooth on phones) to the next stop and parks on the last frame. Back = cut to the
 # previous stop. Reduced motion = cut between stops, nothing plays.
 #   python3 build.py
@@ -99,15 +99,16 @@ body.moving .scrim {{ opacity: 0.35; }}
 .nav button {{ width: 52px; height: 52px; border-radius: 50%; border: 1.5px solid rgba(245,241,230,0.5); background: rgba(7,9,12,0.55); color: var(--ink); font-size: 1.3rem; cursor: pointer; transition: opacity 250ms; }}
 .nav button[disabled] {{ opacity: 0.25; cursor: default; }}
 .nav .next {{ background: var(--gold); color: var(--gold-ink); border-color: var(--gold); }}
-.hint {{ position: fixed; z-index: 20; left: 50%; bottom: 14px; translate: -50% 0; font-size: 0.8rem; color: var(--soft); letter-spacing: 0.08em; transition: opacity 400ms; }}
+.nav {{ align-items: center; }}
+.start {{ font: 400 1.15rem/1 var(--display); letter-spacing: 0.14em; color: var(--gold); text-shadow: 0 1px 8px rgba(0,0,0,0.7); transition: opacity 300ms; }}
+body:not(.at-start) .start {{ opacity: 0; pointer-events: none; }}
 .draft {{ position: fixed; left: 12px; bottom: 12px; z-index: 30; font-size: 0.72rem; color: var(--soft); background: rgba(5,7,10,0.6); padding: 3px 7px; border-radius: 6px; }}
 .sr {{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }}
 @media (max-width: 760px) {{
   .scrim {{ background: linear-gradient(to bottom, rgba(4,6,9,0.85) 0%, rgba(4,6,9,0.55) 38%, rgba(4,6,9,0) 62%); }}
   .copy {{ left: 20px; right: 20px; top: 80px; bottom: auto; max-width: none; transform: translateY(-10px); }}
   .copy h1, .copy h2 {{ font-size: clamp(2.4rem, 11vw, 3.4rem); }}
-  .nav {{ flex-direction: row; right: 16px; bottom: 18px; }}
-  .hint {{ display: none; }}
+  .nav {{ flex-direction: column; right: 16px; bottom: 18px; }}
   .leg[data-i="3"] {{ object-position: 24% 50%; }}   /* first base sits left of centre in clip 3 */
   .leg[data-i="1"] {{ object-position: 40% 50%; }}   /* on-deck circle sits just left of centre */
 }}
@@ -133,10 +134,10 @@ body.moving .scrim {{ opacity: 0.35; }}
 {copies}
 </main>
 <nav class="nav" aria-label="Run the bases">
-  <button class="prev" type="button" aria-label="Back one base">&#9650;</button>
-  <button class="next" type="button" aria-label="Next base">&#9660;</button>
+  <span class="start">Start</span>
+  <button class="next" type="button" aria-label="Forward to the next base">&#9650;</button>
+  <button class="prev" type="button" aria-label="Back one base">&#9660;</button>
 </nav>
-<p class="hint">Swipe or scroll to run to the next base</p>
 <p class="sr" aria-live="polite" id="live"></p>
 <p class="draft">Staging draft</p>
 
@@ -166,7 +167,7 @@ body.moving .scrim {{ opacity: 0.35; }}
     document.querySelectorAll('.rail .bag').forEach(function (b) {{ b.classList.toggle('on', +b.dataset.bag <= STOP_BASES[k]); }});
     document.querySelector('.prev').disabled = k === 0;
     document.querySelector('.next').disabled = k === STOP_LEG.length - 1;
-    document.querySelector('.hint').style.opacity = k === 0 ? 1 : 0;
+    document.body.classList.toggle('at-start', k === 0);
     live.textContent = copies[k].querySelector('h1,h2').textContent;
     warm(k);
     if (STILLS[k]) {{ still.src = STILLS[k]; still.style.objectPosition = getComputedStyle(vids[STOP_LEG[k]]).objectPosition; requestAnimationFrame(function () {{ still.classList.add('on'); }}); }}
@@ -200,22 +201,7 @@ body.moving .scrim {{ opacity: 0.35; }}
   }}
   window.dhqGo = go;
 
-  // input: one gesture = one base; ignore input while moving and swallow trackpad momentum after
-  var acc = 0, lastEvt = 0, needGap = false, ty = null;
-  addEventListener('wheel', function (e) {{
-    if (e.ctrlKey) return; e.preventDefault();
-    var now = performance.now(), gap = now - lastEvt; lastEvt = now;
-    if (moving) {{ needGap = true; acc = 0; return; }}
-    if (needGap) {{ if (gap < 250) return; needGap = false; }}
-    acc += e.deltaY;
-    if (Math.abs(acc) > 30) {{ var d = acc > 0 ? 1 : -1; acc = 0; needGap = true; go(d); }}
-  }}, {{ passive: false }});
-  addEventListener('touchstart', function (e) {{ ty = e.touches[0].clientY; }}, {{ passive: true }});
-  addEventListener('touchmove', function (e) {{ if (!e.target.closest('a,button')) e.preventDefault(); }}, {{ passive: false }});
-  addEventListener('touchend', function (e) {{
-    if (ty === null) return; var dy = ty - e.changedTouches[0].clientY; ty = null;
-    if (Math.abs(dy) > 40) go(dy > 0 ? 1 : -1);
-  }});
+  // navigation is button-only (Jamie, Dec 9); arrow keys kept for keyboard users
   addEventListener('keydown', function (e) {{
     var k = e.key;
     if (k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !e.shiftKey && !e.target.closest('a,button'))) {{ e.preventDefault(); go(1); }}
