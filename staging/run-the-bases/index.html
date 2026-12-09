@@ -121,6 +121,7 @@ a { color: inherit; }
 .circuit-on .station__inner { align-content: start; align-items: start; }
 .circuit-on .station--home, .circuit-on .station--score { padding-top: calc(var(--bar-h) + clamp(16px, 7vh, 110px)); }
 .circuit-on .station .copy, .circuit-on .station .visual { opacity: var(--vis, 1); transition: none; }
+.circuit-on .station .visual { transform-origin: top center; }
 
 /* layered world */
 .world { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
@@ -981,6 +982,7 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
     }
     Array.prototype.forEach.call(playBtns, function (b) { b.disabled = true; b.classList.toggle("pressed", b === pressedBtn); });
     undoBtn.disabled = false;
+    fitVisuals();
   }
   function reset(msg) {
     state = clone(BASE); played = null;
@@ -989,6 +991,7 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
     statusEl.textContent = msg || "Tap a result for T. Morin.";
     Array.prototype.forEach.call(playBtns, function (b) { b.disabled = false; b.classList.remove("pressed"); });
     undoBtn.disabled = true;
+    fitVisuals();
   }
   Array.prototype.forEach.call(playBtns, function (b) {
     b.addEventListener("click", function () { userTouched = true; play(b.dataset.play, b); });
@@ -1074,6 +1077,7 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
       g.classList.remove("on");
       if (mine) { void g.offsetWidth; g.classList.add("on"); }
     });
+    fitVisuals();
   }
   Array.prototype.forEach.call(fmtBtns, function (b) { b.addEventListener("click", function () { showFormat(b.dataset.fmtBtn); }); });
   function currentFormat() { var on = document.querySelector('[data-fmt-btn][aria-pressed="true"]'); return on ? on.dataset.fmtBtn : "se"; }
@@ -1123,6 +1127,23 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
     root.style.setProperty("--fence-top", fence + "px");
     root.style.setProperty("--path-y", Math.round((vh - fieldTop) * (vw < 760 ? 0.5 : 0.42)) + "px");
     placePoles();
+    fitVisuals();
+  }
+  /* Any screen size: if a card (scoresheet + pad, stat card, league card, chart) would reach the
+     runner and the arrow buttons on the base path, shrink it just enough to clear them. */
+  function fitVisuals() {
+    if (!on) return;
+    var stTop = stageEl.getBoundingClientRect().top;
+    var limit = parseFloat(root.style.getPropertyValue("--field-top")) + parseFloat(root.style.getPropertyValue("--path-y")) - 50;
+    stations.forEach(function (st) {
+      var v = st.querySelector(".visual");
+      if (!v) return;
+      v.style.transform = "";
+      var r = v.getBoundingClientRect();
+      if (!r.height) return;
+      var top = r.top - stTop, bottom = r.bottom - stTop;
+      if (bottom > limit) v.style.transform = "scale(" + Math.max(0.6, (limit - top) / r.height).toFixed(3) + ")";
+    });
   }
   /* Light poles: about 10% in from each screen edge, standing on the fence. If that would put a pole
      behind copy or a card (narrower screens), move it out just far enough to keep a clear gap. */
