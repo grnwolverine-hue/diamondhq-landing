@@ -49,6 +49,8 @@ copies = "\n".join(
   </section>''' for k, (_, _, html) in enumerate(STOPS))
 stop_legs = [leg for leg, _, _ in STOPS]
 stop_bases = [b for _, b, _ in STOPS]
+# sharp stills that dissolve in once the camera parks (motion blur in the clip's last frame)
+STILLS = {3: 'assets/s-second.webp'}
 
 page = f'''<!doctype html>
 <html lang="en">
@@ -71,6 +73,8 @@ html, body {{ margin: 0; height: 100%; overflow: hidden; background: #07090C; co
 .stage {{ position: fixed; inset: 0; height: 100svh; overflow: hidden; background: #07090C; }}
 .leg {{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 380ms ease; }}
 .leg.on {{ opacity: 1; }}
+.still {{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 500ms ease; pointer-events: none; }}
+.still.on {{ opacity: 1; }}
 .scrim {{ position: fixed; inset: 0; pointer-events: none; background: linear-gradient(to right, rgba(4,6,9,0.72) 0%, rgba(4,6,9,0.42) 38%, rgba(4,6,9,0) 62%); transition: opacity 500ms ease; }}
 body.moving .scrim {{ opacity: 0.35; }}
 .bar {{ position: fixed; inset: 0 0 auto 0; z-index: 30; display: flex; align-items: center; gap: 14px; padding: 12px clamp(16px, 3vw, 36px); background: linear-gradient(to bottom, rgba(5,7,10,0.75), rgba(5,7,10,0)); }}
@@ -108,6 +112,7 @@ body.moving .scrim {{ opacity: 0.35; }}
 <body>
 <div class="stage">
 {vids}
+  <img class="still" alt="" aria-hidden="true">
 </div>
 <div class="scrim"></div>
 <header class="bar">
@@ -133,7 +138,9 @@ body.moving .scrim {{ opacity: 0.35; }}
 
 <script>
 (function () {{
-  var STOP_LEG = {stop_legs}, STOP_BASES = {stop_bases};
+  var STOP_LEG = {stop_legs}, STOP_BASES = {stop_bases}, STILLS = {STILLS};
+  var still = document.querySelector('.still');
+  Object.keys(STILLS).forEach(function (k) {{ var i = new Image(); i.src = STILLS[k]; }});
   var vids = [].slice.call(document.querySelectorAll('.leg'));
   var copies = [].slice.call(document.querySelectorAll('.copy'));
   var mobile = matchMedia('(max-width: 760px)').matches;
@@ -158,6 +165,7 @@ body.moving .scrim {{ opacity: 0.35; }}
     document.querySelector('.hint').style.opacity = k === 0 ? 1 : 0;
     live.textContent = copies[k].querySelector('h1,h2').textContent;
     warm(k);
+    if (STILLS[k]) {{ still.src = STILLS[k]; still.style.objectPosition = getComputedStyle(vids[STOP_LEG[k]]).objectPosition; requestAnimationFrame(function () {{ still.classList.add('on'); }}); }}
   }}
   function cutTo(k) {{ // jump straight to a stop's frame (back button, reduced motion)
     var i = STOP_LEG[k];
@@ -181,7 +189,7 @@ body.moving .scrim {{ opacity: 0.35; }}
     if (moving) return;
     var k = cur + dir;
     if (k < 0 || k >= STOP_LEG.length) return;
-    copies[cur].classList.remove('on');
+    copies[cur].classList.remove('on'); still.classList.remove('on');
     if (dir < 0 || reduce) {{ moving = true; setTimeout(function () {{ cutTo(k); }}, 250); return; }}
     moving = true; document.body.classList.add('moving');
     playLeg(STOP_LEG[cur] + 1, STOP_LEG[k], function () {{ park(k); }});
@@ -208,12 +216,12 @@ body.moving .scrim {{ opacity: 0.35; }}
     var k = e.key;
     if (k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !e.shiftKey && !e.target.closest('a,button'))) {{ e.preventDefault(); go(1); }}
     else if (k === 'ArrowUp' || k === 'PageUp' || (k === ' ' && e.shiftKey)) {{ e.preventDefault(); go(-1); }}
-    else if (k === 'Home') {{ e.preventDefault(); if (!moving && cur) {{ copies[cur].classList.remove('on'); cutTo(0); }} }}
+    else if (k === 'Home') {{ e.preventDefault(); if (!moving && cur) {{ copies[cur].classList.remove('on'); still.classList.remove('on'); cutTo(0); }} }}
   }});
   document.querySelector('.next').addEventListener('click', function () {{ go(1); }});
   document.querySelector('.prev').addEventListener('click', function () {{ go(-1); }});
   document.querySelectorAll('[data-next]').forEach(function (b) {{ b.addEventListener('click', function () {{ go(1); }}); }});
-  document.querySelector('[data-home]').addEventListener('click', function (e) {{ e.preventDefault(); if (!moving && cur) {{ copies[cur].classList.remove('on'); cutTo(0); }} }});
+  document.querySelector('[data-home]').addEventListener('click', function (e) {{ e.preventDefault(); if (!moving && cur) {{ copies[cur].classList.remove('on'); still.classList.remove('on'); cutTo(0); }} }});
 
   // start on the hero: first frame of leg 1 (its poster shows until the video is ready)
   show(vids[0]); park(0);
