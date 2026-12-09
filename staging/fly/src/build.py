@@ -1,72 +1,56 @@
-# Builds staging/fly/index.html: the ballpark fly-through (scroll-craft worldflight mode).
-# Add a leg to LEGS when Jamie approves its clip, then: python3 build.py
+# Builds staging/fly/index.html: the ballpark fly-through.
+# Dec 9 (v3): base-to-base PLAYER, not a scroll scrub. One swipe / wheel flick / key / tap plays the clips
+# as normal video (smooth on phones) to the next stop and parks on the last frame. Back = cut to the
+# previous stop. Reduced motion = cut between stops, nothing plays.
+#   python3 build.py
 LEGS = [
-    # file stem, scroll weight (viewport-heights), linger, waypoint label, base index for the top-bar diamond
-    ("leg1", 1.6, 0.0, "Arrival", -1),
-    ("leg2", 1.4, 0.0, "On deck", -1),
-    ("legod", 0.8, 0.4, "Batter's box", 0),
-    ("leg3", 1.2, 0.3, "First base", 1),
-    ("leg4", 1.4, 0.3, "Second base", 2),
-    ("leg5", 1.4, 0.3, "Third base", 3),
-    ("legh3", 1.6, 0.0, "Heading home", 3),   # clip 3 mirrored + reversed: pull back from third to behind home
-    ("legh2", 1.4, 0.3, "Home", 4),           # clip 2 mirrored + reversed: rise back over the backstop (reveal)
-]
-# Copy windows, tied to legs (index into LEGS) so they land on the right stretch of flight as legs are added.
-# (leg index, from, to) as fractions of that leg; "hero" and "finale" are special.
-STOPS = [
-    {"leg": 2, "eyebrow": "Batter's box · Coaches", "h": "Put the scorebook down.",
-     "p": "Scorekeeper: tap the result of each play. Real baserunning logic, full undo, and the box score builds itself."},
-    {"leg": 3, "eyebrow": "First base · Players", "h": "Your line fills in on its own.",
-     "p": "Basepath: your batting line, spray chart and career stats, straight from your team's scorekeeper."},
-    {"leg": 4, "eyebrow": "Second base · League managers", "h": "One hit. The whole league updates.",
-     "p": "Scores post, standings and leaders recalculate. No spreadsheets on a Sunday night."},
-    {"leg": 5, "eyebrow": "Third base · Tournaments", "h": "Brackets that build themselves.",
-     "p": "Round robin pools, single or double elimination. Results move teams through the draw."},
+    # stem, playback rate, label
+    ("leg1", 3.0, "Arrival"),
+    ("leg2", 3.0, "On deck"),
+    ("legod", 1.0, "Batter's box"),
+    ("leg3", 1.4, "First base"),
+    ("leg4", 1.5, "Second base"),
+    ("leg5", 1.6, "Third base"),
+    ("legh3", 2.4, "Heading home"),   # clip 3 mirrored + reversed: pull back from third to behind home
+    ("legh2", 2.4, "Home"),           # clip 2 mirrored + reversed: rise back over the backstop (reveal)
 ]
 APP = "https://grnwolverine-hue.github.io/scorekeeper-app/staging/index.html"
-
-total = sum(w for _, w, *_ in LEGS)
-track = total + 1.0
-starts, c = [], 0.0
-for _, w, *_ in LEGS:
-    starts.append(c); c += w
-
-SEAM = 0.12
-def stop_t(leg):
-    # where one swipe parks: just before the next leg's crossfade begins
-    return starts[leg] + LEGS[leg][1] - SEAM / 2 - 0.04
-STOP_TS = [0.0] + [round(stop_t(x["leg"]), 3) for x in STOPS if x["leg"] < len(LEGS)] + [round(total, 3)]
-def frac(leg, a, b):
-    t = stop_t(leg)
-    return max(t - 0.9, 0) / total, min(t + 0.5, total) / total
-
-segs = "\n".join(
-    f'''    <div data-sc-segment data-sc-w="{w}" data-sc-linger="{lg}" data-sc-waypoint="{label}">
-      <img class="sc-world__poster" src="assets/{stem.replace('leg', 'p', 1)}.webp" alt="" decoding="async">
-      <video data-sc-src="assets/{stem}.mp4" data-sc-src-mobile="assets/{stem}-m.mp4" muted playsinline preload="none"></video>
-    </div>''' for stem, w, lg, label, _ in LEGS)
-
-stops_html = ""
-for s in STOPS:
-    if s["leg"] >= len(LEGS):
-        continue
-    a, b = frac(s["leg"], 0.45, 1.0)
-    stops_html += f'''
-    <div class="sc-copy sc-copy--lead stop" data-sc-copy data-sc-window="{a:.4f} {b:.4f} 0.5 0.3">
-      <p class="eyebrow">{s["eyebrow"]}</p>
-      <h2>{s["h"]}</h2>
-      <p class="lede">{s["p"]}</p>
-    </div>'''
-
-finale = f'''
-    <div class="sc-copy sc-copy--lead finale" data-sc-copy data-sc-window="finale">
-      <p class="eyebrow">Home plate</p>
+# Stops: (index of the leg whose LAST frame is the stop, bases lit in the top-bar diamond, copy html)
+# The hero is stop 0 and sits on the FIRST frame of leg 0 (leg index -1 by convention).
+STOPS = [
+    (-1, 0, f'''<p class="eyebrow">Adult slo-pitch · 2027 season</p>
+      <h1>Score the game. Run the league.</h1>
+      <p class="lede">Live scoring, standings that update from the scores, and every player's own stats.</p>
+      <div class="actions"><a class="btn" href="{APP}">Get scoring</a><button class="btn btn--ghost" type="button" data-next>Run the bases</button></div>'''),
+    (2, 0, '''<p class="eyebrow">Batter's box · Coaches</p>
+      <h2>Put the scorebook down.</h2>
+      <p class="lede">Scorekeeper: tap the result of each play. Real baserunning logic, full undo, and the box score builds itself.</p>'''),
+    (3, 1, '''<p class="eyebrow">First base · Players</p>
+      <h2>Your line fills in on its own.</h2>
+      <p class="lede">Basepath: your batting line, spray chart and career stats, straight from your team's scorekeeper.</p>'''),
+    (4, 2, '''<p class="eyebrow">Second base · League managers</p>
+      <h2>One hit. The whole league updates.</h2>
+      <p class="lede">Scores post, standings and leaders recalculate. No spreadsheets on a Sunday night.</p>'''),
+    (5, 3, '''<p class="eyebrow">Third base · Tournaments</p>
+      <h2>Brackets that build themselves.</h2>
+      <p class="lede">Round robin pools, single or double elimination. Results move teams through the draw.</p>'''),
+    (7, 4, f'''<p class="eyebrow">Home plate</p>
       <h2>Safe at home.</h2>
       <p class="lede">Pick the pass for your role. The 2027 early bird ends March 15. No app store: it opens in your browser, or add it to your home screen. Built in Prince George, BC.</p>
-      <div class="actions"><a class="btn" href="{APP}">Get scoring</a><a class="btn btn--ghost" href="../run-the-bases/#passes">See passes and prices</a></div>
-    </div>''' if len(LEGS) >= 8 else ""
+      <div class="actions"><a class="btn" href="{APP}">Get scoring</a><a class="btn btn--ghost" href="../run-the-bases/#passes">See passes and prices</a></div>'''),
+]
 
-html = f'''<!doctype html>
+vids = "\n".join(
+    f'''  <video class="leg" data-i="{i}" data-src="assets/{stem}.mp4" data-src-m="assets/{stem}-m.mp4" data-rate="{rate}" poster="assets/{stem.replace('leg', 'p', 1)}.webp" muted playsinline preload="none" aria-hidden="true"></video>'''
+    for i, (stem, rate, _) in enumerate(LEGS))
+copies = "\n".join(
+    f'''  <section class="copy{' copy--hero' if k == 0 else ''}" data-stop="{k}" aria-hidden="true">
+      {html}
+  </section>''' for k, (_, _, html) in enumerate(STOPS))
+stop_legs = [leg for leg, _, _ in STOPS]
+stop_bases = [b for _, b, _ in STOPS]
+
+page = f'''<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -76,44 +60,58 @@ html = f'''<!doctype html>
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preload" href="assets/p1.webp" as="image">
-<link rel="stylesheet" href="scrollcraft.css">
 <style>
 @font-face {{ font-family: "Bebas Neue"; src: url(assets/fonts/bebas-neue-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }}
 @font-face {{ font-family: "Barlow"; src: url(assets/fonts/barlow-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }}
 @font-face {{ font-family: "Barlow"; src: url(assets/fonts/barlow-latin-600-normal.woff2) format("woff2"); font-weight: 600; font-display: swap; }}
 @font-face {{ font-family: "Barlow Condensed"; src: url(assets/fonts/barlow-condensed-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; }}
-:root {{
-  --sc-canvas: #07090C; --sc-surface: #12151A; --sc-ink: #F5F1E6; --sc-ink-soft: #C9C4B6;
-  --sc-accent: #D4AF37; --sc-accent-ink: #15110F;
-  --sc-font-display: "Bebas Neue", Impact, sans-serif; --sc-font-text: "Barlow", system-ui, sans-serif;
-}}
-html, body {{ background: var(--sc-canvas); color: var(--sc-ink); font-family: var(--sc-font-text); margin: 0; }}
-.bar {{ position: fixed; inset: 0 0 auto 0; z-index: 300; display: flex; align-items: center; gap: 14px; padding: 12px clamp(16px, 3vw, 36px);
-  background: linear-gradient(to bottom, rgba(5,7,10,0.75), rgba(5,7,10,0)); }}
-.bar__brand {{ display: flex; align-items: center; gap: 10px; color: var(--sc-ink); text-decoration: none; margin-right: auto; }}
+:root {{ --ink: #F5F1E6; --soft: #C9C4B6; --gold: #D4AF37; --gold-ink: #15110F; --display: "Bebas Neue", Impact, sans-serif; --text: "Barlow", system-ui, sans-serif; }}
+* {{ box-sizing: border-box; }}
+html, body {{ margin: 0; height: 100%; overflow: hidden; background: #07090C; color: var(--ink); font-family: var(--text); overscroll-behavior: none; touch-action: none; }}
+.stage {{ position: fixed; inset: 0; height: 100svh; overflow: hidden; background: #07090C; }}
+.leg {{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 380ms ease; }}
+.leg.on {{ opacity: 1; }}
+.scrim {{ position: fixed; inset: 0; pointer-events: none; background: linear-gradient(to right, rgba(4,6,9,0.72) 0%, rgba(4,6,9,0.42) 38%, rgba(4,6,9,0) 62%); transition: opacity 500ms ease; }}
+body.moving .scrim {{ opacity: 0.35; }}
+.bar {{ position: fixed; inset: 0 0 auto 0; z-index: 30; display: flex; align-items: center; gap: 14px; padding: 12px clamp(16px, 3vw, 36px); background: linear-gradient(to bottom, rgba(5,7,10,0.75), rgba(5,7,10,0)); }}
+.bar__brand {{ display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; margin-right: auto; }}
 .bar__brand img {{ width: 34px; height: 34px; border-radius: 8px; }}
 .bar__brand span {{ font: 700 1.6rem/1 "Barlow Condensed", sans-serif; letter-spacing: 0.01em; }}
 .rail {{ width: 46px; height: 46px; }}
-.rail .bag {{ fill: none; stroke: var(--sc-ink); stroke-opacity: 0.5; stroke-width: 2.5; transition: fill 250ms, stroke 250ms; }}
-.rail .bag.on {{ fill: var(--sc-accent); stroke: var(--sc-accent); stroke-opacity: 1; }}
-.btn {{ display: inline-flex; align-items: center; min-height: 46px; padding: 0 20px; border-radius: 10px; font: 700 1rem var(--sc-font-text);
-  background: var(--sc-accent); color: var(--sc-accent-ink); text-decoration: none; }}
-.btn--ghost {{ background: transparent; color: var(--sc-ink); border: 1.5px solid rgba(245,241,230,0.55); }}
-.sc-copy {{ max-width: 34rem; }}
-.eyebrow {{ font: 400 clamp(0.95rem, 1.4vw, 1.15rem)/1 var(--sc-font-display); letter-spacing: 0.18em; color: var(--sc-accent); margin: 0 0 12px; }}
-.sc-copy h1, .sc-copy h2 {{ font: 400 clamp(2.8rem, 7vw, 6rem)/0.92 var(--sc-font-display); margin: 0 0 16px; text-shadow: 0 2px 24px rgba(0,0,0,0.55); }}
+.rail .bag {{ fill: none; stroke: var(--ink); stroke-opacity: 0.5; stroke-width: 2.5; transition: fill 250ms, stroke 250ms; }}
+.rail .bag.on {{ fill: var(--gold); stroke: var(--gold); stroke-opacity: 1; }}
+.btn {{ display: inline-flex; align-items: center; min-height: 46px; padding: 0 20px; border-radius: 10px; border: 0; cursor: pointer; font: 700 1rem var(--text); background: var(--gold); color: var(--gold-ink); text-decoration: none; }}
+.btn--ghost {{ background: transparent; color: var(--ink); border: 1.5px solid rgba(245,241,230,0.55); }}
+.copy {{ position: fixed; z-index: 20; left: clamp(20px, 5vw, 72px); bottom: clamp(3rem, 12vh, 9rem); max-width: 34rem; opacity: 0; transform: translateY(14px); transition: opacity 450ms ease, transform 450ms ease; pointer-events: none; }}
+.copy.on {{ opacity: 1; transform: none; pointer-events: auto; }}
+.eyebrow {{ font: 400 clamp(0.95rem, 1.4vw, 1.15rem)/1 var(--display); letter-spacing: 0.18em; color: var(--gold); margin: 0 0 12px; }}
+.copy h1, .copy h2 {{ font: 400 clamp(2.8rem, 7vw, 6rem)/0.92 var(--display); margin: 0 0 16px; text-shadow: 0 2px 24px rgba(0,0,0,0.55); }}
 .lede {{ font-size: clamp(1.05rem, 1.6vw, 1.3rem); line-height: 1.45; margin: 0 0 22px; text-shadow: 0 1px 12px rgba(0,0,0,0.7); }}
 .actions {{ display: flex; gap: 12px; flex-wrap: wrap; }}
-.sc-world__scrim {{ background: linear-gradient(to right, rgba(4,6,9,0.72) 0%, rgba(4,6,9,0.45) 38%, rgba(4,6,9,0) 62%); }}
-.draft {{ position: fixed; right: 12px; bottom: 12px; z-index: 300; font-size: 0.75rem; color: var(--sc-ink-soft); background: rgba(5,7,10,0.6); padding: 4px 8px; border-radius: 6px; }}
+.nav {{ position: fixed; z-index: 25; right: clamp(16px, 3vw, 36px); bottom: clamp(16px, 4vh, 36px); display: flex; flex-direction: column; gap: 10px; }}
+.nav button {{ width: 52px; height: 52px; border-radius: 50%; border: 1.5px solid rgba(245,241,230,0.5); background: rgba(7,9,12,0.55); color: var(--ink); font-size: 1.3rem; cursor: pointer; transition: opacity 250ms; }}
+.nav button[disabled] {{ opacity: 0.25; cursor: default; }}
+.nav .next {{ background: var(--gold); color: var(--gold-ink); border-color: var(--gold); }}
+.hint {{ position: fixed; z-index: 20; left: 50%; bottom: 14px; translate: -50% 0; font-size: 0.8rem; color: var(--soft); letter-spacing: 0.08em; transition: opacity 400ms; }}
+.draft {{ position: fixed; left: 12px; bottom: 12px; z-index: 30; font-size: 0.72rem; color: var(--soft); background: rgba(5,7,10,0.6); padding: 3px 7px; border-radius: 6px; }}
+.sr {{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }}
 @media (max-width: 760px) {{
-  .sc-world__scrim {{ background: linear-gradient(to bottom, rgba(4,6,9,0.75) 0%, rgba(4,6,9,0.35) 45%, rgba(4,6,9,0) 70%); }}
+  .scrim {{ background: linear-gradient(to bottom, rgba(4,6,9,0.85) 0%, rgba(4,6,9,0.55) 38%, rgba(4,6,9,0) 62%); }}
+  .copy {{ left: 20px; right: 20px; top: 80px; bottom: auto; max-width: none; transform: translateY(-10px); }}
+  .copy h1, .copy h2 {{ font-size: clamp(2.4rem, 11vw, 3.4rem); }}
+  .nav {{ flex-direction: row; right: 16px; bottom: 18px; }}
+  .hint {{ display: none; }}
+  .leg[data-i="3"] {{ object-position: 24% 50%; }}   /* first base sits left of centre in clip 3 */
 }}
 </style>
 </head>
 <body>
+<div class="stage">
+{vids}
+</div>
+<div class="scrim"></div>
 <header class="bar">
-  <a class="bar__brand" href="#top" aria-label="DiamondHQ"><img src="assets/apple-touch-icon.png" alt="" width="34" height="34"><span>DiamondHQ</span></a>
+  <a class="bar__brand" href="#" data-home aria-label="DiamondHQ, back to the start"><img src="assets/apple-touch-icon.png" alt="" width="34" height="34"><span>DiamondHQ</span></a>
   <svg class="rail" viewBox="-30 -30 60 60" aria-hidden="true">
     <rect class="bag" data-bag="1" x="13" y="-5" width="10" height="10" transform="rotate(45 18 0)"/>
     <rect class="bag" data-bag="2" x="-5" y="-23" width="10" height="10" transform="rotate(45 0 -18)"/>
@@ -122,93 +120,107 @@ html, body {{ background: var(--sc-canvas); color: var(--sc-ink); font-family: v
   </svg>
   <a class="btn" href="{APP}">Get scoring</a>
 </header>
-
-<main id="top" data-sc-mode="worldflight" data-sc-seam="0.12">
-  <div data-sc-world>
-{segs}
-  </div>
-
-  <div data-sc-world-copy>
-    <div class="sc-world__scrim"></div>
-    <div class="sc-copy sc-copy--lead hero" data-sc-copy data-sc-window="hero">
-      <p class="eyebrow">Adult slo-pitch · 2027 season</p>
-      <h1>Score the game. Run the league.</h1>
-      <p class="lede">Live scoring, standings that update from the scores, and every player's own stats.</p>
-      <div class="actions"><a class="btn" href="{APP}">Get scoring</a><a class="btn btn--ghost" href="#fly" onclick="window.dhqGo ? dhqGo(1) : scrollBy(0, innerHeight); return false;">Scroll to fly in</a></div>
-    </div>{stops_html}{finale}
-  </div>
-
-  <div data-sc-spacer aria-hidden="true" id="fly"></div>
+<main>
+{copies}
 </main>
+<nav class="nav" aria-label="Run the bases">
+  <button class="prev" type="button" aria-label="Back one base">&#9650;</button>
+  <button class="next" type="button" aria-label="Next base">&#9660;</button>
+</nav>
+<p class="hint">Swipe or scroll to run to the next base</p>
+<p class="sr" aria-live="polite" id="live"></p>
 <p class="draft">Staging draft</p>
 
-<script src="scrollcraft.js"></script>
 <script>
-  ScrollCraft.mount(document);
-  function relayout() {{ dispatchEvent(new Event('resize')); }}
-  addEventListener('load', relayout);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
-  var BASE = {[b for *_, b in LEGS]};
-  addEventListener('sc:waypoint', function (e) {{
-    var reached = BASE[e.detail.index];
-    document.querySelectorAll('.rail .bag').forEach(function (el) {{ el.classList.toggle('on', +el.dataset.bag <= reached); }});
-  }});
+(function () {{
+  var STOP_LEG = {stop_legs}, STOP_BASES = {stop_bases};
+  var vids = [].slice.call(document.querySelectorAll('.leg'));
+  var copies = [].slice.call(document.querySelectorAll('.copy'));
+  var mobile = matchMedia('(max-width: 760px)').matches;
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cur = 0, moving = false, shown = null;
+  var live = document.getElementById('live');
 
-  // One swipe = one base. Each wheel flick, swipe, arrow key or space plays the flight to the
-  // next stop and parks there; input during the move is ignored, so a swipe can't overshoot a base.
-  (function () {{
-    var STOPS = {STOP_TS};
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    var main = document.getElementById('top');
-    var busy = false, needGap = false, lastEvt = 0, acc = 0, ty = null;
-    function top0() {{ return main.getBoundingClientRect().top + scrollY; }}
-    function nowT() {{ return (scrollY - top0()) / innerHeight; }}
-    function go(dir) {{
-      if (busy) return;
-      var t = nowT(), target = -1, i;
-      if (dir > 0) {{ for (i = 0; i < STOPS.length; i++) if (STOPS[i] > t + 0.05) {{ target = i; break; }} }}
-      else {{ for (i = STOPS.length - 1; i >= 0; i--) if (STOPS[i] < t - 0.05) {{ target = i; break; }} }}
-      if (target < 0) return;
-      var y0 = scrollY, y1 = top0() + STOPS[target] * innerHeight;
-      var dist = Math.abs(y1 - y0) / innerHeight;
-      var dur = Math.min(4500, Math.max(1400, dist * 1250));
-      busy = true;
-      var t0 = performance.now();
-      (function step(now) {{
-        var k = Math.min(1, (now - t0) / dur);
-        var e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-        scrollTo(0, y0 + (y1 - y0) * e);
-        if (k < 1) requestAnimationFrame(step);
-        else {{ busy = false; needGap = true; acc = 0; }}
-      }})(t0);
-    }}
-    window.dhqGo = go;
-    addEventListener('wheel', function (ev) {{
-      if (ev.ctrlKey) return;                       // pinch-zoom on trackpads
-      ev.preventDefault();
-      var now = performance.now(), gap = now - lastEvt; lastEvt = now;
-      if (busy) return;
-      if (needGap) {{ if (gap < 220) return; needGap = false; }}   // swallow trackpad momentum after a move
-      acc += ev.deltaY;
-      if (Math.abs(acc) > 30) {{ go(acc > 0 ? 1 : -1); acc = 0; }}
-    }}, {{ passive: false }});
-    addEventListener('touchstart', function (ev) {{ ty = ev.touches[0].clientY; }}, {{ passive: true }});
-    addEventListener('touchmove', function (ev) {{ if (ty !== null) ev.preventDefault(); }}, {{ passive: false }});
-    addEventListener('touchend', function (ev) {{
-      if (ty === null) return;
-      var dy = ty - ev.changedTouches[0].clientY; ty = null;
-      if (Math.abs(dy) > 30) go(dy > 0 ? 1 : -1);
+  function src(v) {{ if (!v.src) {{ v.src = mobile ? v.dataset.srcM : v.dataset.src; v.preload = 'auto'; v.load(); }} }}
+  function warm(from) {{ // load the legs the next move needs, plus one beyond
+    var a = Math.max(STOP_LEG[from], 0), b = STOP_LEG[Math.min(from + 1, STOP_LEG.length - 1)] + 1;
+    for (var i = a; i <= Math.min(b, vids.length - 1); i++) src(vids[i]);
+  }}
+  function show(v) {{ if (shown === v) return; v.classList.add('on'); var old = shown; shown = v;
+    if (old) setTimeout(function () {{ if (shown !== old) old.classList.remove('on'); }}, 420); }}
+  function whenReady(v, fn) {{ if (v.readyState >= 2) fn(); else v.addEventListener('loadeddata', fn, {{ once: true }}); }}
+  function park(k) {{
+    cur = k; moving = false; document.body.classList.remove('moving');
+    copies.forEach(function (c, i) {{ var on = i === k; c.classList.toggle('on', on); c.setAttribute('aria-hidden', on ? 'false' : 'true'); }});
+    document.querySelectorAll('.rail .bag').forEach(function (b) {{ b.classList.toggle('on', +b.dataset.bag <= STOP_BASES[k]); }});
+    document.querySelector('.prev').disabled = k === 0;
+    document.querySelector('.next').disabled = k === STOP_LEG.length - 1;
+    document.querySelector('.hint').style.opacity = k === 0 ? 1 : 0;
+    live.textContent = copies[k].querySelector('h1,h2').textContent;
+    warm(k);
+  }}
+  function cutTo(k) {{ // jump straight to a stop's frame (back button, reduced motion)
+    var i = STOP_LEG[k];
+    var v = vids[Math.max(i, 0)]; src(v);
+    whenReady(v, function () {{
+      v.pause();
+      v.currentTime = i < 0 ? 0 : Math.max(v.duration - 0.05, 0);
+      show(v); park(k);
     }});
-    addEventListener('keydown', function (ev) {{
-      var k = ev.key;
-      if (k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !ev.shiftKey)) {{ ev.preventDefault(); go(1); }}
-      else if (k === 'ArrowUp' || k === 'PageUp' || (k === ' ' && ev.shiftKey)) {{ ev.preventDefault(); go(-1); }}
-      else if (k === 'Home') {{ ev.preventDefault(); scrollTo(0, 0); }}
+  }}
+  function playLeg(i, last, done) {{
+    var v = vids[i]; src(v);
+    whenReady(v, function () {{
+      v.currentTime = 0; v.playbackRate = +v.dataset.rate;
+      var p = v.play(); if (p && p.catch) p.catch(function () {{}});
+      show(v);
+      v.onended = function () {{ v.onended = null; if (i < last) playLeg(i + 1, last, done); else done(); }};
     }});
-  }})();
+  }}
+  function go(dir) {{
+    if (moving) return;
+    var k = cur + dir;
+    if (k < 0 || k >= STOP_LEG.length) return;
+    copies[cur].classList.remove('on');
+    if (dir < 0 || reduce) {{ moving = true; setTimeout(function () {{ cutTo(k); }}, 250); return; }}
+    moving = true; document.body.classList.add('moving');
+    playLeg(STOP_LEG[cur] + 1, STOP_LEG[k], function () {{ park(k); }});
+  }}
+  window.dhqGo = go;
+
+  // input: one gesture = one base; ignore input while moving and swallow trackpad momentum after
+  var acc = 0, lastEvt = 0, needGap = false, ty = null;
+  addEventListener('wheel', function (e) {{
+    if (e.ctrlKey) return; e.preventDefault();
+    var now = performance.now(), gap = now - lastEvt; lastEvt = now;
+    if (moving) {{ needGap = true; acc = 0; return; }}
+    if (needGap) {{ if (gap < 250) return; needGap = false; }}
+    acc += e.deltaY;
+    if (Math.abs(acc) > 30) {{ var d = acc > 0 ? 1 : -1; acc = 0; needGap = true; go(d); }}
+  }}, {{ passive: false }});
+  addEventListener('touchstart', function (e) {{ ty = e.touches[0].clientY; }}, {{ passive: true }});
+  addEventListener('touchmove', function (e) {{ if (!e.target.closest('a,button')) e.preventDefault(); }}, {{ passive: false }});
+  addEventListener('touchend', function (e) {{
+    if (ty === null) return; var dy = ty - e.changedTouches[0].clientY; ty = null;
+    if (Math.abs(dy) > 40) go(dy > 0 ? 1 : -1);
+  }});
+  addEventListener('keydown', function (e) {{
+    var k = e.key;
+    if (k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !e.shiftKey && !e.target.closest('a,button'))) {{ e.preventDefault(); go(1); }}
+    else if (k === 'ArrowUp' || k === 'PageUp' || (k === ' ' && e.shiftKey)) {{ e.preventDefault(); go(-1); }}
+    else if (k === 'Home') {{ e.preventDefault(); if (!moving && cur) {{ copies[cur].classList.remove('on'); cutTo(0); }} }}
+  }});
+  document.querySelector('.next').addEventListener('click', function () {{ go(1); }});
+  document.querySelector('.prev').addEventListener('click', function () {{ go(-1); }});
+  document.querySelectorAll('[data-next]').forEach(function (b) {{ b.addEventListener('click', function () {{ go(1); }}); }});
+  document.querySelector('[data-home]').addEventListener('click', function (e) {{ e.preventDefault(); if (!moving && cur) {{ copies[cur].classList.remove('on'); cutTo(0); }} }});
+
+  // start on the hero: first frame of leg 1 (its poster shows until the video is ready)
+  show(vids[0]); park(0);
+}})();
 </script>
 </body>
 </html>
 '''
-open("index.html", "w").write(html)
-print("built", len(LEGS), "legs, track", track, "vh")
+open("index.html", "w").write(page)
+print("built", len(LEGS), "legs,", len(STOPS), "stops")
