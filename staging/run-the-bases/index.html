@@ -239,7 +239,7 @@ a { color: inherit; }
 .lf .bbase.on { fill: #E3B93C; stroke: #fff; stroke-opacity: 1; stroke-width: 2; }
 .lf .bd-adv { opacity: 0; transition: opacity 200ms var(--sc-ease-out); } .lf .bd-adv.on { opacity: 1; }
 .lf .bd-lead { stroke: #E3B93C; stroke-opacity: 0; stroke-width: 1.2; } .lf .bd-lead.on { stroke-opacity: 0.8; }
-.lf .bd-arc { fill: none; stroke: #E3B93C; stroke-width: 2; stroke-dasharray: 4 3; }
+.lf .bd-arc { fill: none; stroke-width: 2.4; stroke-dasharray: 4 3; }
 .bd-score { position: absolute; top: 8px; display: flex; flex-direction: column; pointer-events: none; }
 .bd-score--away { left: 10px; } .bd-score--home { right: 10px; align-items: flex-end; }
 .bd-score b { font: 400 2.9rem/1 var(--sc-font-display); color: #F2F3F5; } .bd-score.bat b { color: #E3B93C; }
@@ -1660,11 +1660,12 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
     if (ball) {
       var NSb = "http://www.w3.org/2000/svg";
       var arc = document.createElementNS(NSb, "path");
-      arc.setAttribute("class", "bd-arc mark new"); arc.setAttribute("pathLength", "1");
+      var col = ball.hit ? "#3DAA5C" : "#E5484D";   // hits green, outs red (Jamie Dec 8)
+      arc.setAttribute("class", "bd-arc mark new"); arc.setAttribute("pathLength", "1"); arc.setAttribute("stroke", col);
       arc.setAttribute("d", "M 100 178 Q " + ((100 + ball.x) / 2).toFixed(1) + " " + (Math.min(178, ball.y) - 30).toFixed(1) + " " + ball.x.toFixed(1) + " " + ball.y.toFixed(1));
       var dot = document.createElementNS(NSb, "circle");
       dot.setAttribute("cx", ball.x.toFixed(1)); dot.setAttribute("cy", ball.y.toFixed(1)); dot.setAttribute("r", "9");
-      dot.setAttribute("fill", "#E9E6D8"); dot.setAttribute("stroke", "#A32020"); dot.setAttribute("stroke-width", "1.5");
+      dot.setAttribute("fill", "#E9E6D8"); dot.setAttribute("stroke", col); dot.setAttribute("stroke-width", "2.5");
       g.appendChild(arc); g.appendChild(dot);
     }
   }
@@ -1674,7 +1675,7 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
     var res = applyOutcome(pl[0], bd.bases, batter), runs = 0;
     res.moves.forEach(function (m) { if (m.to === 4) runs++; });
     bd.bases = res.bases; bd.outs += res.outs; bd.away += runs; bd.next++; bd.step++;
-    var ball = pl[2] ? { x: 100 + pl[2] * Math.sin(pl[1] * Math.PI / 180), y: Math.max(-104, 178 - pl[2] * Math.cos(pl[1] * Math.PI / 180)) } : null;
+    var ball = pl[2] ? { hit: /^(1B|2B|3B|HR|BUNT)$/.test(pl[0]), x: 100 + pl[2] * Math.sin(pl[1] * Math.PI / 180), y: Math.max(-104, 178 - pl[2] * Math.cos(pl[1] * Math.PI / 180)) } : null;
     if (bd.outs >= 3) { bd.bases = { first: null, second: null, third: null }; }
     bdPaint(ball);
     document.querySelector("[data-bd-call]").textContent = batter + ": " + pl[3] + ".";
