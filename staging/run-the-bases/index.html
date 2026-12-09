@@ -177,14 +177,57 @@ a { color: inherit; }
 .dirt::before { content: ""; position: absolute; inset: 0; opacity: 0.18;
   background-image: radial-gradient(1px 1px at 20% 30%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 70% 60%, #000 50%, transparent 51%), radial-gradient(1px 1px at 45% 80%, #fff 50%, transparent 51%);
   background-size: 23px 17px; }
-.chalk { position: absolute; left: 25%; right: 8.3333%; top: calc(var(--field-top) + var(--path-y)); height: 4px; background: var(--chalk); opacity: 0.86; transform: translateY(-50%); filter: blur(0.3px); }
-.bag { position: absolute; top: calc(var(--field-top) + var(--path-y)); width: 34px; height: 34px; margin-left: -17px; margin-top: -17px; background: #F4F1EA; transform: rotate(45deg); border-radius: 3px; box-shadow: 3px 5px 0 rgba(0,0,0,0.28); }
-.plate { position: absolute; top: calc(var(--field-top) + var(--path-y)); width: 40px; height: 40px; margin-left: -20px; margin-top: -14px; }
+/* raked infield: faint drag lines plus darker damp patches */
+.dirt::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    repeating-linear-gradient(178.6deg, rgba(0,0,0,0.075) 0 1px, transparent 1px 6px, rgba(255,235,205,0.035) 6px 7px, transparent 7px 11px),
+    radial-gradient(38% 60% at 18% 70%, rgba(35,22,12,0.22), transparent 70%),
+    radial-gradient(30% 50% at 63% 40%, rgba(35,22,12,0.16), transparent 70%),
+    radial-gradient(26% 46% at 88% 78%, rgba(35,22,12,0.18), transparent 70%);
+  background-size: 100% 100%, 16.6667% 100%, 16.6667% 100%, 16.6667% 100%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%); mask-image: linear-gradient(to bottom, transparent, #000 18%); }
+/* cleat scuffs and kicked dirt where players stand */
+.scuffs { position: absolute; top: calc(var(--field-top) + var(--path-y)); width: 190px; height: 70px; transform: translate(-50%, -50%); pointer-events: none;
+  background:
+    radial-gradient(9px 4px at 22% 30%, rgba(28,17,9,0.5), transparent), radial-gradient(12px 5px at 70% 25%, rgba(28,17,9,0.45), transparent),
+    radial-gradient(8px 3px at 35% 78%, rgba(28,17,9,0.45), transparent), radial-gradient(14px 5px at 80% 72%, rgba(28,17,9,0.4), transparent),
+    radial-gradient(6px 3px at 12% 60%, rgba(220,190,150,0.22), transparent), radial-gradient(7px 3px at 58% 85%, rgba(220,190,150,0.2), transparent),
+    radial-gradient(6px 2px at 90% 45%, rgba(220,190,150,0.2), transparent), radial-gradient(48% 46% at 50% 50%, rgba(30,19,10,0.24), transparent 75%); }
+.scuffs--box { width: 280px; height: 96px; }
+.scuffs--light { opacity: 0.6; }
+.chalk { position: absolute; left: 25%; right: 8.3333%; top: calc(var(--field-top) + var(--path-y)); height: 4px; background: var(--chalk); opacity: 0.86; transform: translateY(-50%); filter: blur(0.3px);
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 113px, rgba(0,0,0,0.72) 128px, #000 146px 287px, rgba(0,0,0,0.55) 301px, #000 318px 409px, rgba(0,0,0,0.8) 421px, #000 433px 560px);
+          mask-image: repeating-linear-gradient(90deg, #000 0 113px, rgba(0,0,0,0.72) 128px, #000 146px 287px, rgba(0,0,0,0.55) 301px, #000 318px 409px, rgba(0,0,0,0.8) 421px, #000 433px 560px); }
+.bag { position: absolute; top: calc(var(--field-top) + var(--path-y)); width: 34px; height: 34px; margin-left: -17px; margin-top: -17px; background: #F4F1EA; transform: rotate(45deg); border-radius: 3px;
+  box-shadow: 2px 3px 0 rgba(0,0,0,0.2), 6px 9px 10px rgba(0,0,0,0.38), 0 0 18px 8px rgba(38,24,13,0.32);
+  background: linear-gradient(135deg, #FBF9F3, #E4DFD3); }
+.plate { position: absolute; top: calc(var(--field-top) + var(--path-y)); width: 40px; height: 40px; margin-left: -20px; margin-top: -14px;
+  filter: drop-shadow(2px 4px 3px rgba(0,0,0,0.4)) drop-shadow(0 0 10px rgba(38,24,13,0.45)); }
 .ondeck { position: absolute; top: calc(var(--field-top) + var(--path-y)); width: 92px; height: 38px; margin: -19px 0 0 -46px; border-radius: 50%;
   border: 3px solid rgba(239,236,228,0.6); background: radial-gradient(closest-side, rgba(0,0,0,0.18), transparent); }
 .home-logo { position: absolute; top: calc(var(--field-top) + var(--path-y)); height: clamp(84px, 14vh, 130px); width: auto; transform: translate(-50%, -46%);
   filter: drop-shadow(0 8px 10px rgba(0,0,0,0.5)); }
 .box-line { position: absolute; top: calc(var(--field-top) + var(--path-y) - 34px); width: 70px; height: 68px; border: 3px solid rgba(239,236,228,0.6); }
+.dugout { position: absolute; bottom: 0; width: 34vw; max-width: 560px; height: min(calc((100vh - var(--field-top)) * 0.5), 120px); pointer-events: none; filter: drop-shadow(0 -6px 10px rgba(0,0,0,0.35)); }
+/* right-field foul pole on the opening screen, in the empty space right of the hero copy */
+.foulpole { position: absolute; bottom: calc(100% - var(--fence-top) - 8.4vh); left: 12.6667%; height: min(calc(var(--fence-top) * 0.8), 560px); aspect-ratio: 1 / 8; transform: translateX(-50%); pointer-events: none; }
+.foulpole svg { width: 100%; height: 100%; display: block; overflow: visible; }
+@media (max-width: 1099px) { .foulpole { display: none; } }
+/* moths circling the light banks */
+.moth { position: absolute; left: 50%; top: 11%; width: 3px; height: 3px; margin: -1.5px; border-radius: 50%; background: #FFF3D2; opacity: 0.75; box-shadow: 0 0 4px rgba(255, 240, 200, 0.9); pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .moth { animation: moth 3.1s linear infinite; }
+  .moth:nth-of-type(2) { animation-duration: 2.3s; animation-direction: reverse; animation-delay: -0.8s; }
+  .moth:nth-of-type(3) { animation-duration: 4.2s; animation-delay: -2.1s; }
+  .moth:nth-of-type(4) { animation-duration: 2.8s; animation-direction: reverse; animation-delay: -1.4s; }
+}
+@keyframes moth {
+  0%   { transform: rotate(0deg)   translateX(var(--r, 40px)) translateY(0)    rotate(0deg); }
+  25%  { transform: rotate(90deg)  translateX(calc(var(--r, 40px) * 1.25)) translateY(-6px) rotate(-90deg); }
+  50%  { transform: rotate(180deg) translateX(calc(var(--r, 40px) * 0.85)) translateY(4px)  rotate(-180deg); }
+  75%  { transform: rotate(270deg) translateX(calc(var(--r, 40px) * 1.35)) translateY(-3px) rotate(-270deg); }
+  100% { transform: rotate(360deg) translateX(var(--r, 40px)) translateY(0)    rotate(-360deg); }
+}
 .front { width: 700vw; }
 .tuft { position: absolute; bottom: -2vh; pointer-events: none; width: 26vw; height: 10vh; background: radial-gradient(closest-side, #0F2216, transparent); filter: blur(6px); opacity: 0.9; }
 
@@ -526,18 +569,25 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
       <div class="layer trees" data-rate="0.38"></div>
       <div class="mist"></div>
       <div class="layer towers" data-rate="1">
-        <div class="tower" data-i="0" data-side="l"><div class="beam"></div><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg></div>
-        <div class="tower" data-i="0" data-side="r"><div class="beam"></div><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg></div>
-        <div class="tower" data-i="1" data-side="l"><div class="beam"></div><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg></div>
-        <div class="tower" data-i="1" data-side="r"><div class="beam"></div><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg></div>
-        <div class="tower" data-i="2" data-side="l"><div class="beam"></div><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg></div>
-        <div class="tower" data-i="2" data-side="r"><div class="beam"></div><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg></div>
-        <div class="tower" data-i="3" data-side="l"><div class="beam"></div><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg></div>
-        <div class="tower" data-i="3" data-side="r"><div class="beam"></div><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg></div>
-        <div class="tower" data-i="4" data-side="l"><div class="beam"></div><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg></div>
-        <div class="tower" data-i="4" data-side="r"><div class="beam"></div><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg></div>
-        <div class="tower" data-i="5" data-side="l"><div class="beam"></div><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg></div>
-        <div class="tower" data-i="5" data-side="r"><div class="beam"></div><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg></div>
+        <div class="foulpole"><svg viewBox="0 0 40 320" preserveAspectRatio="xMidYMax meet">
+          <path d="M18 6 L4 14 L4 210 L18 216 Z" fill="#C9A227" fill-opacity="0.14" stroke="#C9A227" stroke-opacity="0.5" stroke-width="1"/>
+          <g stroke="#C9A227" stroke-opacity="0.22" stroke-width="0.6"><path d="M4 14 L18 8"/><path d="M4 28 L18 22"/><path d="M4 42 L18 36"/><path d="M4 56 L18 50"/><path d="M4 70 L18 64"/><path d="M4 84 L18 78"/><path d="M4 98 L18 92"/><path d="M4 112 L18 106"/><path d="M4 126 L18 120"/><path d="M4 140 L18 134"/><path d="M4 154 L18 148"/><path d="M4 168 L18 162"/><path d="M4 182 L18 176"/><path d="M4 196 L18 190"/><path d="M4 210 L18 204"/></g>
+          <rect x="18" y="0" width="6" height="320" rx="2" fill="#C9A227"/>
+          <rect x="18" y="0" width="2" height="320" fill="#F1D778" fill-opacity="0.6"/>
+          <rect x="15" y="0" width="12" height="4" rx="1" fill="#E2C25A"/>
+        </svg></div>
+        <div class="tower" data-i="0" data-side="l"><div class="beam"></div><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg><i class="moth"></i><i class="moth"></i><i class="moth"></i><i class="moth"></i></div>
+        <div class="tower" data-i="0" data-side="r"><div class="beam"></div><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg><i class="moth"></i><i class="moth"></i><i class="moth"></i><i class="moth"></i></div>
+        <div class="tower" data-i="1" data-side="l"><div class="beam"></div><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg><i class="moth"></i><i class="moth"></i><i class="moth"></i><i class="moth"></i></div>
+        <div class="tower" data-i="1" data-side="r"><div class="beam"></div><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg><i class="moth"></i><i class="moth"></i><i class="moth"></i><i class="moth"></i></div>
+        <div class="tower" data-i="2" data-side="l"><div class="beam"></div><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg><i class="moth"></i><i class="moth"></i><i class="moth"></i><i class="moth"></i></div>
+        <div class="tower" data-i="2" data-side="r"><div class="beam"></div><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg><i class="moth"></i><i class="moth"></i><i class="moth"></i><i class="moth"></i></div>
+        <div class="tower" data-i="3" data-side="l"><div class="beam"></div><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg><i class="moth"></i><i class="moth"></i><i class="moth"></i><i class="moth"></i></div>
+        <div class="tower" data-i="3" data-side="r"><div class="beam"></div><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg><i class="moth"></i><i class="moth"></i><i class="moth"></i><i class="moth"></i></div>
+        <div class="tower" data-i="4" data-side="l"><div class="beam"></div><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg><i class="moth"></i><i class="moth"></i><i class="moth"></i><i class="moth"></i></div>
+        <div class="tower" data-i="4" data-side="r"><div class="beam"></div><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg><i class="moth"></i><i class="moth"></i><i class="moth"></i><i class="moth"></i></div>
+        <div class="tower" data-i="5" data-side="l"><div class="beam"></div><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg><i class="moth"></i><i class="moth"></i><i class="moth"></i><i class="moth"></i></div>
+        <div class="tower" data-i="5" data-side="r"><div class="beam"></div><div class="pool"></div><svg viewBox="0 0 100 300" preserveAspectRatio="xMidYMax meet"><use href="#tower"/></svg><i class="moth"></i><i class="moth"></i><i class="moth"></i><i class="moth"></i></div>
       </div>
       <div class="layer outfield" data-rate="0.62"><div class="fence"></div><div class="warn"></div><div class="grass"></div></div>
     </div>
@@ -555,10 +605,23 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
         <div class="dirt"></div>
         <div class="glow" style="left:0.0000%"></div><div class="glow" style="left:16.6667%"></div><div class="glow" style="left:33.3333%"></div><div class="glow" style="left:50.0000%"></div><div class="glow" style="left:66.6667%"></div><div class="glow" style="left:83.3333%"></div>
         <div class="chalk"></div>
+        <svg class="dugout" style="left:0" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="dgRoof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A3A30"/><stop offset="1" stop-color="#16201A"/></linearGradient></defs>
+          <path d="M0 52 L600 40 L600 120 L0 120 Z" fill="#07090B"/>
+          <path d="M0 62 L600 52" stroke="#3A3A34" stroke-width="2"/>
+          <g fill="#1A1B1E"><rect x="40" y="50" width="6" height="80"/><rect x="150" y="47" width="6" height="80"/><rect x="260" y="45" width="6" height="80"/><rect x="370" y="43" width="6" height="80"/><rect x="480" y="41" width="6" height="80"/><rect x="590" y="39" width="6" height="80"/></g>
+          <path d="M0 96 L600 88" stroke="#26282C" stroke-width="5"/>
+          <path d="M0 22 L600 6 L600 44 L0 58 Z" fill="url(#dgRoof)"/>
+          <path d="M0 22 L600 6" stroke="#C9A227" stroke-opacity="0.55" stroke-width="2.5"/>
+          <path d="M0 58 L600 44" stroke="#000" stroke-opacity="0.5" stroke-width="3"/>
+          <path d="M572 7 L600 6 L600 120 L572 120 Z" fill="#141C17"/>
+          <path d="M572 7 L572 120" stroke="#2E3B33" stroke-width="2"/>
+        </svg>
         <div class="ondeck" style="left:8.3333%"></div>
         <div class="box-line" style="left:calc(25% - 98px)"></div>
         <svg class="plate" style="left:25%" viewBox="0 0 40 40"><path d="M2 2 H38 V20 L20 36 L2 20 Z" fill="#F4F1EA"/></svg>
         <div class="box-line" style="left:calc(25% + 28px)"></div>
+        <div class="scuffs scuffs--light" style="left:8.3333%"></div><div class="scuffs scuffs--box" style="left:25%"></div><div class="scuffs" style="left:41.6667%"></div><div class="scuffs" style="left:58.3333%"></div><div class="scuffs" style="left:75%"></div>
         <div class="bag" style="left:41.6667%"></div>
         <div class="bag" style="left:58.3333%"></div>
         <div class="bag" style="left:75%"></div>
@@ -1513,9 +1576,23 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
       t.style.display = show ? "" : "none";
       if (!show) return;
       t.style.height = Math.round(w * 3) + "px";
+      t.style.setProperty("--r", Math.round(w * 0.55) + "px");   // moth orbit hugs the light bank
       var cx = t.dataset.side === "l" ? x : W - x;
       t.style.left = Math.round(+t.dataset.i * W + cx) + "px";
     });
+    // foul pole: only where the hero copy leaves clear sky to the right of it
+    var pole = document.querySelector(".foulpole");
+    if (pole) {
+      var copyR = 0, rg = document.createRange();
+      var tw = document.createTreeWalker(stations[0].querySelector(".copy"), NodeFilter.SHOW_TEXT), tn;
+      while ((tn = tw.nextNode())) {             // the text itself, not its full-width blocks
+        if (!tn.nodeValue.trim()) continue;
+        rg.selectNodeContents(tn);
+        Array.prototype.forEach.call(rg.getClientRects(), function (r) { copyR = Math.max(copyR, r.right - stLeft); });
+      }
+      Array.prototype.forEach.call(stations[0].querySelectorAll(".copy .btn"), function (el) { copyR = Math.max(copyR, el.getBoundingClientRect().right - stLeft); });
+      pole.style.visibility = copyR + 60 < W * 0.76 - 40 ? "" : "hidden";
+    }
   }
   function mapPoint(s) {
     var P = [[-21, 25], [0, 22], [22, 0], [0, -22], [-22, 0], [0, 22]];
