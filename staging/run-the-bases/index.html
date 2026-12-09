@@ -151,17 +151,17 @@ a { color: inherit; }
 .tower .pool { position: absolute; left: 50%; top: 4%; width: 34vw; height: 60vh; transform: translate(-50%, -18%); z-index: -1; pointer-events: none;
   background: radial-gradient(closest-side, rgba(255, 238, 196, 0.07), rgba(255, 238, 196, 0.025) 55%, transparent 100%); }
 .outfield { width: 700vw; }
-.fence { position: absolute; left: 0; right: 0; top: var(--fence-top); height: 4.2vh; background:
+.fence { position: absolute; left: 0; right: 0; top: var(--fence-top); height: 8.4vh; background:
   repeating-linear-gradient(90deg, #121B16 0 calc(6vw - 2px), #0C120F calc(6vw - 2px) 6vw), #121B16;
   border-top: 3px solid color-mix(in oklab, var(--sc-accent) 55%, transparent); box-shadow: 0 6px 14px -6px rgba(0,0,0,0.6); }
 .fence { background:
   linear-gradient(to bottom, rgba(255,255,255,0.07), transparent 30%, rgba(0,0,0,0.25)),
   repeating-linear-gradient(90deg, #12201A 0 calc(6vw - 2px), #0A120E calc(6vw - 2px) 6vw), #12201A; }
-.warn { position: absolute; left: 0; right: 0; top: calc(var(--fence-top) + 4.2vh); height: 3vh;
+.warn { position: absolute; left: 0; right: 0; top: calc(var(--fence-top) + 8.4vh); height: 1.5vh;
   background: linear-gradient(to bottom, rgba(0,0,0,0.45), transparent 60%), linear-gradient(#3A2A1F, #47342A);
   box-shadow: inset 0 -2px 0 rgba(20, 50, 28, 0.6); }
 /* Same mow as the app's field (#2C6B3B / #3F8A4B, squares turned 45 degrees), toned down for night */
-.grass { position: absolute; left: 0; right: 0; top: calc(var(--fence-top) + 7.2vh); bottom: 0;
+.grass { position: absolute; left: 0; right: 0; top: calc(var(--fence-top) + 9.9vh); bottom: 0;
   background: repeating-conic-gradient(from 45deg, #1C4626 0 25%, #285D33 0 50%) 0 0 / 92px 92px; }
 .grass::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(5, 10, 8, 0.35), transparent 45%); }
 
@@ -169,7 +169,7 @@ a { color: inherit; }
   background: linear-gradient(var(--dirt-hi), var(--dirt) 30%, #4A3627);
   box-shadow: inset 0 10px 18px -10px rgba(0,0,0,0.55); }
 .dirt { border-top: 3px solid #12301C; }
-.glow { position: absolute; top: calc(var(--fence-top) + 4.2vh); bottom: 0; width: 16.6667%; pointer-events: none;
+.glow { position: absolute; top: calc(var(--fence-top) + 8.4vh); bottom: 0; width: 16.6667%; pointer-events: none;
   background: radial-gradient(ellipse 62% 90% at 50% 8%, rgba(255, 236, 190, 0.16), rgba(255, 236, 190, 0.05) 45%, transparent 72%),
               linear-gradient(90deg, rgba(4, 6, 10, 0.5), transparent 20%, transparent 80%, rgba(4, 6, 10, 0.5)); }
 .dirt::before { content: ""; position: absolute; inset: 0; opacity: 0.18;
@@ -1467,7 +1467,7 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
     /* Keep every line of copy above the fence: find the lowest copy block on any base. */
     var stTop = stageEl.getBoundingClientRect().top, low = 0;
     Array.prototype.forEach.call(document.querySelectorAll(".circuit .copy"), function (c) { low = Math.max(low, c.getBoundingClientRect().bottom - stTop); });
-    var fenceH = Math.round(vh * 0.042);
+    var fenceH = Math.round(vh * 0.084);
     var fence = Math.max(Math.round(vh * 0.4), Math.round(low + 22));
     fieldTop = Math.min(vh - Math.max(120, Math.round(vh * 0.17)), Math.max(fieldTop, fence + fenceH + 36));
     fence = Math.min(fence, fieldTop - fenceH - 20);
