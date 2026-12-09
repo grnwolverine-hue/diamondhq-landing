@@ -587,6 +587,14 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
   .paper svg { max-height: 150px; }
   .bracket { max-height: 190px; }
 }
+
+/* ---- panel mode (?panel=N): one station's visual, alone, for embedding ---- */
+html.panel-mode, html.panel-mode body { background: transparent !important; overflow: hidden !important; }
+html.panel-mode body * { visibility: hidden; }
+html.panel-mode body .panel-visual, html.panel-mode body .panel-visual * { visibility: visible; }
+html.panel-mode .panel-visual { position: fixed !important; left: 50% !important; top: 50% !important; margin: 0 !important;
+  width: var(--pw, 460px) !important; max-width: none !important; opacity: 1 !important; z-index: 9999;
+  transform-origin: 50% 50%; transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 0px))) scale(var(--ps, 1)) !important; }
 </style>
 </head>
 <body>
@@ -1758,7 +1766,7 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
   /* Any screen size: if a card (scoresheet + pad, stat card, league card, chart) would reach the
      runner and the arrow buttons on the base path, shrink it just enough to clear them. */
   function fitVisuals() {
-    if (!on) return;
+    if (!on || root.classList.contains("panel-mode")) return;
     var stTop = stageEl.getBoundingClientRect().top;
     var limit = parseFloat(root.style.getPropertyValue("--field-top")) + parseFloat(root.style.getPropertyValue("--path-y")) - 50;
     stations.forEach(function (st) {
@@ -1980,7 +1988,37 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
     apply();
   });
   if (reduce.addEventListener) reduce.addEventListener("change", enable);
+  var PANEL = (location.search.match(/[?&]panel=(\d)/) || [])[1];
+  if (PANEL != null) root.classList.add("panel-mode");
   enable();
+  if (PANEL != null) {
+    var pn = Math.max(0, Math.min(5, +PANEL)), pv = stations[pn].querySelector(".visual");
+    var PW = [400, 520, 500, 520, 520, 470];          // natural design width of each station's card
+    pv.classList.add("panel-visual");
+    // the box score's note points at Run the Bases' own opening screen; drop that sentence when embedded
+    Array.prototype.forEach.call(pv.querySelectorAll("p"), function (el) {
+      if (el.textContent.indexOf("opening screen") > -1) el.innerHTML = el.innerHTML.replace(/The 4-run 4th is the inning on the opening screen\.\s*/, "");
+    });
+    pv.style.setProperty("--pw", PW[pn] + "px");
+    function fitPanel() {
+      pv.style.setProperty("--ps", "1"); pv.style.setProperty("--dx", "0px"); pv.style.setProperty("--dy", "0px");
+      var r = pv.getBoundingClientRect();
+      var sc = Math.min((innerWidth - 16) / r.width, (innerHeight - 16) / r.height, 2.2);
+      pv.style.setProperty("--ps", sc.toFixed(3));
+      // some stations offset the card inside its box; measure where it landed and centre it
+      var q = pv.getBoundingClientRect();
+      pv.style.setProperty("--dx", Math.round(innerWidth / 2 - (q.left + q.width / 2)) + "px");
+      pv.style.setProperty("--dy", Math.round(innerHeight / 2 - (q.top + q.height / 2)) + "px");
+    }
+    requestAnimationFrame(function () {
+      if (on) { track.scrollLeft = pn * W; apply(); }
+      current = -1; arrive(pn); fitPanel();
+      if (document.fonts) document.fonts.ready.then(fitPanel);
+      setTimeout(fitPanel, 400); setTimeout(fitPanel, 1500);
+      if (window.ResizeObserver) new ResizeObserver(function () { fitPanel(); }).observe(pv);
+    });
+    addEventListener("resize", fitPanel);
+  }
 })();
 </script>
 </body>
