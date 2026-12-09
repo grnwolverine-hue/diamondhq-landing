@@ -137,7 +137,7 @@ body:not(.at-start) .start { opacity: 0; pointer-events: none; }
 
 <script>
 (function () {
-  var STOP_LEG = [-1, 1, 2, 3, 4, 5, 7], STOP_BASES = [0, 0, 0, 1, 2, 3, 4], STILLS = {3: 'assets/s-first.webp', 4: 'assets/s-second.webp'};
+  var STOP_LEG = [-1, 1, 2, 3, 4, 5, 7], STOP_BASES = [0, 0, 0, 1, 2, 3, 4], STILLS = {4: 'assets/s-second.webp'};
   var still = document.querySelector('.still');
   Object.keys(STILLS).forEach(function (k) { var i = new Image(); i.src = STILLS[k]; });
   var vids = [].slice.call(document.querySelectorAll('.leg'));
