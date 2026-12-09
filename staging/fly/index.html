@@ -52,13 +52,14 @@ body.moving .scrim { opacity: 0.35; }
   .nav { flex-direction: row; right: 16px; bottom: 18px; }
   .hint { display: none; }
   .leg[data-i="3"] { object-position: 24% 50%; }   /* first base sits left of centre in clip 3 */
+  .leg[data-i="1"] { object-position: 40% 50%; }   /* on-deck circle sits just left of centre */
 }
 </style>
 </head>
 <body>
 <div class="stage">
   <video class="leg" data-i="0" data-src="assets/leg1.mp4" data-src-m="assets/leg1-m.mp4" data-rate="3.0" poster="assets/p1.webp" muted playsinline preload="none" aria-hidden="true"></video>
-  <video class="leg" data-i="1" data-src="assets/leg2.mp4" data-src-m="assets/leg2-m.mp4" data-rate="3.0" poster="assets/p2.webp" muted playsinline preload="none" aria-hidden="true"></video>
+  <video class="leg" data-i="1" data-src="assets/legdeck.mp4" data-src-m="assets/legdeck-m.mp4" data-rate="1.8" poster="assets/pdeck.webp" muted playsinline preload="none" aria-hidden="true"></video>
   <video class="leg" data-i="2" data-src="assets/legod.mp4" data-src-m="assets/legod-m.mp4" data-rate="1.0" poster="assets/pod.webp" muted playsinline preload="none" aria-hidden="true"></video>
   <video class="leg" data-i="3" data-src="assets/leg3.mp4" data-src-m="assets/leg3-m.mp4" data-rate="1.4" poster="assets/p3.webp" muted playsinline preload="none" aria-hidden="true"></video>
   <video class="leg" data-i="4" data-src="assets/leg4.mp4" data-src-m="assets/leg4-m.mp4" data-rate="1.5" poster="assets/p4.webp" muted playsinline preload="none" aria-hidden="true"></video>
@@ -86,26 +87,31 @@ body.moving .scrim { opacity: 0.35; }
       <div class="actions"><a class="btn" href="https://grnwolverine-hue.github.io/scorekeeper-app/staging/index.html">Get scoring</a><button class="btn btn--ghost" type="button" data-next>Run the bases</button></div>
   </section>
   <section class="copy" data-stop="1" aria-hidden="true">
+      <p class="eyebrow">On deck · Lineups</p>
+      <h2>Lineup set before first pitch.</h2>
+      <p class="lede">Build the batting order, check players in, and handle subs and courtesy runners from the dugout.</p>
+  </section>
+  <section class="copy" data-stop="2" aria-hidden="true">
       <p class="eyebrow">Batter's box · Coaches</p>
       <h2>Put the scorebook down.</h2>
       <p class="lede">Scorekeeper: tap the result of each play. Real baserunning logic, full undo, and the box score builds itself.</p>
   </section>
-  <section class="copy" data-stop="2" aria-hidden="true">
+  <section class="copy" data-stop="3" aria-hidden="true">
       <p class="eyebrow">First base · Players</p>
       <h2>Your line fills in on its own.</h2>
       <p class="lede">Basepath: your batting line, spray chart and career stats, straight from your team's scorekeeper.</p>
   </section>
-  <section class="copy" data-stop="3" aria-hidden="true">
+  <section class="copy" data-stop="4" aria-hidden="true">
       <p class="eyebrow">Second base · League managers</p>
       <h2>One hit. The whole league updates.</h2>
       <p class="lede">Scores post, standings and leaders recalculate. No spreadsheets on a Sunday night.</p>
   </section>
-  <section class="copy" data-stop="4" aria-hidden="true">
+  <section class="copy" data-stop="5" aria-hidden="true">
       <p class="eyebrow">Third base · Tournaments</p>
       <h2>Brackets that build themselves.</h2>
       <p class="lede">Round robin pools, single or double elimination. Results move teams through the draw.</p>
   </section>
-  <section class="copy" data-stop="5" aria-hidden="true">
+  <section class="copy" data-stop="6" aria-hidden="true">
       <p class="eyebrow">Home plate</p>
       <h2>Safe at home.</h2>
       <p class="lede">Pick the pass for your role. The 2027 early bird ends March 15. No app store: it opens in your browser, or add it to your home screen. Built in Prince George, BC.</p>
@@ -122,7 +128,7 @@ body.moving .scrim { opacity: 0.35; }
 
 <script>
 (function () {
-  var STOP_LEG = [-1, 2, 3, 4, 5, 7], STOP_BASES = [0, 0, 1, 2, 3, 4], STILLS = {3: 'assets/s-second.webp'};
+  var STOP_LEG = [-1, 1, 2, 3, 4, 5, 7], STOP_BASES = [0, 0, 0, 1, 2, 3, 4], STILLS = {4: 'assets/s-second.webp'};
   var still = document.querySelector('.still');
   Object.keys(STILLS).forEach(function (k) { var i = new Image(); i.src = STILLS[k]; });
   var vids = [].slice.call(document.querySelectorAll('.leg'));

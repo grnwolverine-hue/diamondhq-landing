@@ -5,8 +5,8 @@
 #   python3 build.py
 LEGS = [
     # stem, playback rate, label
-    ("leg1", 3.0, "Arrival"),
-    ("leg2", 3.0, "On deck"),
+    ("leg1", 3.0, "Arrival"),           # clip 1, edited (box + field snow removed)
+    ("legdeck", 1.8, "On deck"),        # new Dec 9: descends to the on-deck circle, third-base side
     ("legod", 1.0, "Batter's box"),
     ("leg3", 1.4, "First base"),
     ("leg4", 1.5, "Second base"),
@@ -22,6 +22,9 @@ STOPS = [
       <h1>Score the game. Run the league.</h1>
       <p class="lede">Live scoring, standings that update from the scores, and every player's own stats.</p>
       <div class="actions"><a class="btn" href="{APP}">Get scoring</a><button class="btn btn--ghost" type="button" data-next>Run the bases</button></div>'''),
+    (1, 0, '''<p class="eyebrow">On deck · Lineups</p>
+      <h2>Lineup set before first pitch.</h2>
+      <p class="lede">Build the batting order, check players in, and handle subs and courtesy runners from the dugout.</p>'''),
     (2, 0, '''<p class="eyebrow">Batter's box · Coaches</p>
       <h2>Put the scorebook down.</h2>
       <p class="lede">Scorekeeper: tap the result of each play. Real baserunning logic, full undo, and the box score builds itself.</p>'''),
@@ -50,7 +53,7 @@ copies = "\n".join(
 stop_legs = [leg for leg, _, _ in STOPS]
 stop_bases = [b for _, b, _ in STOPS]
 # sharp stills that dissolve in once the camera parks (motion blur in the clip's last frame)
-STILLS = {3: 'assets/s-second.webp'}
+STILLS = {4: 'assets/s-second.webp'}
 
 page = f'''<!doctype html>
 <html lang="en">
@@ -106,6 +109,7 @@ body.moving .scrim {{ opacity: 0.35; }}
   .nav {{ flex-direction: row; right: 16px; bottom: 18px; }}
   .hint {{ display: none; }}
   .leg[data-i="3"] {{ object-position: 24% 50%; }}   /* first base sits left of centre in clip 3 */
+  .leg[data-i="1"] {{ object-position: 40% 50%; }}   /* on-deck circle sits just left of centre */
 }}
 </style>
 </head>
