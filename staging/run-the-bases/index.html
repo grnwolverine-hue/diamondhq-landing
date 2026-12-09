@@ -96,6 +96,8 @@ a { color: inherit; }
 
 /* The hero station */
 .station--home .station__inner { grid-template-columns: 1fr; }
+@media (min-width: 761px) { .station--coach h2 { font-size: clamp(2rem, min(1.4rem + 2.2vw, 5.2vh), 3.6rem); } }
+@media (min-width: 900px) { .station--home .station__inner { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); } }
 .hero-eyebrow { font-family: var(--sc-font-display); letter-spacing: 0.16em; color: var(--sc-accent); font-size: 1.2rem; margin-bottom: var(--sc-4); }
 .station--home h1 { font-size: clamp(2.8rem, min(1.4rem + 5.6vw, 10vh), 7.2rem); line-height: 0.9; }
 .station--home h1 span { display: block; white-space: nowrap; }
@@ -210,7 +212,7 @@ a { color: inherit; }
 .box-line { position: absolute; top: calc(var(--field-top) + var(--path-y) - 34px); width: 70px; height: 68px; border: 3px solid rgba(239,236,228,0.6); }
 .dugout { position: absolute; bottom: 0; width: 34vw; max-width: 560px; height: min(calc((100vh - var(--field-top)) * 0.5), 120px); pointer-events: none; filter: drop-shadow(0 -6px 10px rgba(0,0,0,0.35)); }
 /* right-field foul pole on the opening screen, in the empty space right of the hero copy */
-.foulpole { position: absolute; bottom: calc(100% - var(--fence-top) - 8.4vh); left: 12.6667%; height: min(calc(var(--fence-top) * 0.8), 560px); aspect-ratio: 1 / 8; transform: translateX(-50%); pointer-events: none; }
+.foulpole { position: absolute; bottom: calc(100% - var(--fence-top) - 8.4vh); left: 0; height: min(calc(var(--fence-top) * 0.8), 560px); aspect-ratio: 1 / 8; transform: translateX(-50%); pointer-events: none; }
 .foulpole svg { width: 100%; height: 100%; display: block; overflow: visible; }
 @media (max-width: 1099px) { .foulpole { display: none; } }
 /* moths circling the light banks */
@@ -228,6 +230,32 @@ a { color: inherit; }
   75%  { transform: rotate(270deg) translateX(calc(var(--r, 40px) * 1.35)) translateY(-3px) rotate(-270deg); }
   100% { transform: rotate(360deg) translateX(var(--r, 40px)) translateY(0)    rotate(-360deg); }
 }
+/* the app's live-game field (BaseDiamond in scrimmage-shared.jsx) on the opening screen */
+.visual--board { justify-self: end; width: 100%; max-width: 440px; }
+.lf { position: relative; margin: 0; background: #12151A; border: 1px solid #2A2D34; border-radius: 16px; overflow: hidden; box-shadow: var(--sc-e3); }
+.lf__field { display: block; width: 100%; height: auto; }
+.lf .bbase { fill: #F2F0E8; stroke: #1B1B1B; stroke-opacity: 0.35; stroke-width: 1; transition: fill 200ms var(--sc-ease-out); }
+.lf .bbase.on { fill: #E3B93C; stroke: #fff; stroke-opacity: 1; stroke-width: 2; }
+.lf .bd-lead { stroke: #E3B93C; stroke-opacity: 0; stroke-width: 1.2; } .lf .bd-lead.on { stroke-opacity: 0.8; }
+.lf .bd-arc { fill: none; stroke: #E3B93C; stroke-width: 2; stroke-dasharray: 4 3; }
+.bd-score { position: absolute; top: 8px; display: flex; flex-direction: column; pointer-events: none; }
+.bd-score--away { left: 10px; } .bd-score--home { right: 10px; align-items: flex-end; }
+.bd-score b { font: 400 2.9rem/1 var(--sc-font-display); color: #F2F3F5; } .bd-score.bat b { color: #E3B93C; }
+.bd-score span { font: 700 0.62rem var(--sc-font-text); letter-spacing: 0.1em; text-transform: uppercase; color: #C9CED6; }
+.bd-mid { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+.bd-mid b { font: 400 1.75rem/1 var(--sc-font-display); letter-spacing: 0.04em; color: #F2F3F5; text-transform: uppercase; }
+.bd-outs { display: flex; align-items: center; gap: 5px; } .bd-outs span { font: 600 0.68rem var(--sc-font-text); letter-spacing: 0.1em; color: #C9CED6; text-transform: uppercase; margin-right: 1px; }
+.bd-outs i { display: block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #7A808C; } .bd-outs i.on { background: #FF6B6B; border-color: #FF6B6B; }
+.bd-chip { position: absolute; max-width: 40%; padding: 3px 8px; border-radius: 8px; background: rgba(15,16,19,0.82); font: 600 0.75rem var(--sc-font-text); color: #F2F3F5; white-space: nowrap; pointer-events: none; }
+.bd-chip:empty { display: none; }
+.bd-panel { position: absolute; bottom: 10px; width: 36%; max-width: 140px; padding: 4px 8px; border-radius: 8px; background: rgba(15,16,19,0.75); display: flex; flex-direction: column; pointer-events: none; }
+.bd-panel--deck { left: 10px; } .bd-panel--bat { right: 10px; align-items: flex-end; }
+.bd-panel span { font: 600 0.58rem var(--sc-font-text); letter-spacing: 0.1em; text-transform: uppercase; color: #C9CED6; }
+.bd-panel b { font: 600 0.72rem var(--sc-font-text); color: #E6E9EE; } .bd-panel--bat b { font: 400 1.15rem/1.05 var(--sc-font-display); color: #E3B93C; }
+.lf__note { margin-top: 8px; font-size: 0.8rem; color: var(--sc-ink-soft); text-align: center; min-height: 1.3em; }
+@media (max-width: 899px) { .visual--board { justify-self: center; max-width: 360px; } }
+@media (max-width: 760px) { .visual--board { max-width: 300px; } .lf__note { display: none; } .bd-score b { font-size: 2.2rem; } .bd-mid b { font-size: 1.35rem; } .bd-chip { font-size: 0.66rem; } }
+@media (max-width: 760px) and (max-height: 760px) { .visual--board { display: none; } }
 .front { width: 700vw; }
 .tuft { position: absolute; bottom: -2vh; pointer-events: none; width: 26vw; height: 10vh; background: radial-gradient(closest-side, #0F2216, transparent); filter: blur(6px); opacity: 0.9; }
 
@@ -636,6 +664,46 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
             <h1><span>Score the game.</span> <span>Run the league.</span></h1>
             <p class="hero-sub">Live scoring, standings that update from the scores, and every player's own stats.</p>
             <div class="hero-actions"><a class="btn" href="#passes" data-go="pass">Get scoring</a><button class="btn btn--ghost run-btn" type="button" data-step="1">Run the bases</button></div>
+          </div>
+          <div class="visual visual--board">
+            <figure class="lf" data-board aria-label="Sample game on Scorekeeper's live field: Night Owls at Gravel Pit">
+              <svg class="lf__field" viewBox="-105 -160 410 400" aria-hidden="true">
+                  <defs>
+                    <clipPath id="bdFan"><path d="M 100,178 L 297.0,-15.3 L 276.9,-33.9 L 255.0,-50.4 L 231.6,-64.6 L 206.9,-76.5 L 181.1,-85.8 L 154.5,-92.6 L 127.4,-96.6 L 100.0,-98.0 L 72.6,-96.6 L 45.5,-92.6 L 18.9,-85.8 L -6.9,-76.5 L -31.6,-64.6 L -55.0,-50.4 L -76.9,-33.9 L -97.0,-15.3 Z"/></clipPath>
+                    <pattern id="bdMow" width="64" height="64" patternUnits="userSpaceOnUse" patternTransform="translate(100 178) rotate(45)"><rect width="64" height="64" fill="#2C6B3B"/><rect width="32" height="32" fill="#3F8A4B"/><rect x="32" y="32" width="32" height="32" fill="#3F8A4B"/></pattern>
+                    <radialGradient id="bdLight" cx="100" cy="60" r="250" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="0.08"/><stop offset="0.65" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.3"/></radialGradient>
+                  </defs>
+                  <circle cx="100" cy="165" r="46" fill="#A56C43"/>
+                  <g clip-path="url(#bdFan)">
+                    <rect x="-130" y="-105" width="460" height="290" fill="url(#bdMow)"/>
+                    <rect x="-130" y="-105" width="460" height="290" fill="url(#bdLight)"/>
+                    <path d="M -97.0,-15.3 L -76.9,-33.9 L -55.0,-50.4 L -31.6,-64.6 L -6.9,-76.5 L 18.9,-85.8 L 45.5,-92.6 L 72.6,-96.6 L 100.0,-98.0 L 127.4,-96.6 L 154.5,-92.6 L 181.1,-85.8 L 206.9,-76.5 L 231.6,-64.6 L 255.0,-50.4 L 276.9,-33.9 L 297.0,-15.3" fill="none" stroke="#9A6440" stroke-width="24" stroke-linejoin="round"/>
+                    <circle cx="100" cy="101.5" r="95.5" fill="#24582F"/>
+                    <circle cx="100" cy="101.5" r="93" fill="#A56C43"/>
+                    <circle cx="100" cy="94.3" r="24" fill="none" stroke="#5B381F" stroke-opacity="0.16" stroke-width="1.1"/><circle cx="100" cy="94.3" r="34" fill="none" stroke="#5B381F" stroke-opacity="0.16" stroke-width="1.1"/><circle cx="100" cy="94.3" r="44" fill="none" stroke="#5B381F" stroke-opacity="0.16" stroke-width="1.1"/><circle cx="100" cy="94.3" r="54" fill="none" stroke="#5B381F" stroke-opacity="0.16" stroke-width="1.1"/><circle cx="100" cy="94.3" r="64" fill="none" stroke="#5B381F" stroke-opacity="0.16" stroke-width="1.1"/><circle cx="100" cy="94.3" r="74" fill="none" stroke="#5B381F" stroke-opacity="0.16" stroke-width="1.1"/><circle cx="100" cy="94.3" r="84" fill="none" stroke="#5B381F" stroke-opacity="0.16" stroke-width="1.1"/>
+                  </g>
+                  <path d="M -97.0,-15.3 L -76.9,-33.9 L -55.0,-50.4 L -31.6,-64.6 L -6.9,-76.5 L 18.9,-85.8 L 45.5,-92.6 L 72.6,-96.6 L 100.0,-98.0 L 127.4,-96.6 L 154.5,-92.6 L 181.1,-85.8 L 206.9,-76.5 L 231.6,-64.6 L 255.0,-50.4 L 276.9,-33.9 L 297.0,-15.3" fill="none" stroke="#E2C774" stroke-opacity="0.85" stroke-width="1.6"/>
+                  <path d="M 100.0,178.0 L 297.0,-15.3 L 314.6,2.6 L 117.5,195.8 Z" fill="#A56C43"/><path d="M 100.0,178.0 L -97.0,-15.3 L -114.6,2.6 L 82.5,195.8 Z" fill="#A56C43"/>
+                  <path d="M100 178 L297 -15.3 M100 178 L-97 -15.3" stroke="#fff" stroke-opacity="0.85" stroke-width="1.2"/>
+                  <polygon points="154.9,123.1 198.1,79.9 215.9,97.7 172.7,140.9" fill="#A56C43"/>
+                  <polygon points="183.7,94.3 198.1,108.7 183.7,123.1 169.3,108.7" fill="#F2762E" stroke="#1B1B1B" stroke-opacity="0.35"/>
+                  <circle cx="100" cy="94.3" r="16" fill="#B87A4D" stroke="#E9D9C4" stroke-opacity="0.45" stroke-width="1.2"/>
+                  <rect x="91" y="93.1" width="18" height="2.4" rx="0.6" fill="#F7F5EE"/>
+                  <polygon class="bbase" data-bd-base="first" points="169.3,79.9 183.7,94.3 169.3,108.7 154.9,94.3"/><polygon class="bbase" data-bd-base="second" points="100,10.6 114.4,25 100,39.4 85.6,25"/><polygon class="bbase" data-bd-base="third" points="30.7,79.9 45.1,94.3 30.7,108.7 16.3,94.3"/>
+                  <polygon class="bbase" points="94,172 106,172 106,178 100,184 94,178"/>
+                  <line class="bd-lead" data-bd-lead="first" x1="169.3" y1="111" x2="175" y2="142"/><line class="bd-lead" data-bd-lead="third" x1="30.7" y1="111" x2="25" y2="142"/>
+                  <g data-bd-ball></g>
+                </svg>
+              <div class="bd-score bd-score--away"><b data-bd-away>2</b><span>Night Owls</span></div>
+              <div class="bd-score bd-score--home"><b data-bd-home>3</b><span>Gravel Pit</span></div>
+              <div class="bd-mid"><b data-bd-inn>Top 4</b><div class="bd-outs"><span>Outs</span><i></i><i></i><i></i></div></div>
+              <div class="bd-chip" data-bd-chip="second" style="left:50.000%;top:41.000%;transform:translate(-50%,-100%)"></div>
+              <div class="bd-chip" data-bd-chip="first" style="left:65.122%;top:76.000%"></div>
+              <div class="bd-chip" data-bd-chip="third" style="left:34.878%;top:76.000%;transform:translateX(-100%)"></div>
+              <div class="bd-panel bd-panel--deck"><span>On deck</span><b data-bd-deck></b></div>
+              <div class="bd-panel bd-panel--bat"><span>At bat</span><b data-bd-bat></b></div>
+            </figure>
+            <p class="lf__note"><span data-bd-call aria-live="off">Sample game, scored live.</span></p>
           </div>
         </div>
       </article>
@@ -1481,6 +1549,63 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
   }
   sprRender();
 
+  /* ------------------------------------------------ the live field -- */
+  /* Opening screen: Scorekeeper's live-game field playing a short sample half-inning on a loop, using the same
+     applyOutcome base-running as the scoresheet. Night Owls bat in the top of the 4th, down 3-2. */
+  var BD_LINEUP = ["T. Morin", "A. Singh", "R. Dube", "K. Tran", "J. Lee", "M. Ross"];
+  var BD_PLAYS = [   // code, where the ball went (spray angle from centre, distance), call
+    ["1B", -30, 165, "Single to left"], ["2B", 24, 250, "Double to the right-centre gap"], ["SF", -5, 232, "Sac fly to centre, run scores"],
+    ["1B", 10, 175, "Single up the middle"], ["HR", -8, 302, "Home run to left, three runs score"], ["K", 0, 0, "Strikeout"], ["GO", -20, 86, "Ground out to short, side retired"]];
+  var boardEl = document.querySelector("[data-board]");
+  var bd = null, bdTimer = 0, bdOn = false;
+  function bdQ(sel) { return boardEl.querySelector(sel); }
+  function bdReset() { bd = { away: 2, home: 3, outs: 0, bases: { first: null, second: null, third: null }, next: 0, step: 0 }; }
+  function bdPaint(ball) {
+    bdQ("[data-bd-away]").textContent = bd.away; bdQ("[data-bd-home]").textContent = bd.home;
+    bdQ(".bd-score--away").classList.add("bat");
+    Array.prototype.forEach.call(boardEl.querySelectorAll(".bd-outs i"), function (o, k) { o.classList.toggle("on", k < bd.outs); });
+    ["first", "second", "third"].forEach(function (b) {
+      var who = bd.bases[b];
+      bdQ('[data-bd-base="' + b + '"]').classList.toggle("on", !!who);
+      bdQ('[data-bd-chip="' + b + '"]').textContent = who || "";
+      var lead = bdQ('[data-bd-lead="' + b + '"]'); if (lead) lead.classList.toggle("on", !!who);
+    });
+    bdQ("[data-bd-bat]").textContent = BD_LINEUP[bd.next % BD_LINEUP.length];
+    bdQ("[data-bd-deck]").textContent = BD_LINEUP[(bd.next + 1) % BD_LINEUP.length];
+    var g = bdQ("[data-bd-ball]"); while (g.firstChild) g.removeChild(g.firstChild);
+    if (ball) {
+      var NSb = "http://www.w3.org/2000/svg";
+      var arc = document.createElementNS(NSb, "path");
+      arc.setAttribute("class", "bd-arc mark new"); arc.setAttribute("pathLength", "1");
+      arc.setAttribute("d", "M 100 178 Q " + ((100 + ball.x) / 2).toFixed(1) + " " + (Math.min(178, ball.y) - 30).toFixed(1) + " " + ball.x.toFixed(1) + " " + ball.y.toFixed(1));
+      var dot = document.createElementNS(NSb, "circle");
+      dot.setAttribute("cx", ball.x.toFixed(1)); dot.setAttribute("cy", ball.y.toFixed(1)); dot.setAttribute("r", "9");
+      dot.setAttribute("fill", "#E9E6D8"); dot.setAttribute("stroke", "#A32020"); dot.setAttribute("stroke-width", "1.5");
+      g.appendChild(arc); g.appendChild(dot);
+    }
+  }
+  function bdPlay() {
+    if (bd.step >= BD_PLAYS.length) { bdReset(); bdPaint(null); document.querySelector("[data-bd-call]").textContent = "Sample game, scored live."; return 2600; }
+    var pl = BD_PLAYS[bd.step], batter = BD_LINEUP[bd.next % BD_LINEUP.length];
+    var res = applyOutcome(pl[0], bd.bases, batter), runs = 0;
+    res.moves.forEach(function (m) { if (m.to === 4) runs++; });
+    bd.bases = res.bases; bd.outs += res.outs; bd.away += runs; bd.next++; bd.step++;
+    var ball = pl[2] ? { x: 100 + pl[2] * Math.sin(pl[1] * Math.PI / 180), y: Math.max(-104, 178 - pl[2] * Math.cos(pl[1] * Math.PI / 180)) } : null;
+    if (bd.outs >= 3) { bd.bases = { first: null, second: null, third: null }; }
+    bdPaint(ball);
+    document.querySelector("[data-bd-call]").textContent = batter + ": " + pl[3] + ".";
+    return bd.step >= BD_PLAYS.length ? 3200 : 2300;
+  }
+  function bdLoop() { if (!bdOn) return; bdTimer = setTimeout(bdLoop, bdPlay()); }
+  function boardStart() {
+    if (bdOn || sprReduced()) return;
+    bdOn = true; clearTimeout(bdTimer); bdTimer = setTimeout(bdLoop, 1400);
+  }
+  function boardStop() { bdOn = false; clearTimeout(bdTimer); }
+  bdReset(); bdPaint(null);
+  // reduced motion: show one settled moment of the game instead of the loop
+  if (sprReduced()) { bd.bases = { first: "K. Tran", second: null, third: "A. Singh" }; bd.away = 3; bd.outs = 1; bd.next = 4; bdPaint(null); }
+
   /* ------------------------------------------------ tournament formats -- */
   var fmtBtns = document.querySelectorAll("[data-fmt-btn]");
   function showFormat(name) {
@@ -1583,7 +1708,8 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
     // foul pole: only where the hero copy leaves clear sky to the right of it
     var pole = document.querySelector(".foulpole");
     if (pole) {
-      var copyR = 0, rg = document.createRange();
+      var bdv = stations[0].querySelector(".visual--board");
+      var copyR = bdv && bdv.offsetParent ? bdv.getBoundingClientRect().right - stLeft : 0, rg = document.createRange();
       var tw = document.createTreeWalker(stations[0].querySelector(".copy"), NodeFilter.SHOW_TEXT), tn;
       while ((tn = tw.nextNode())) {             // the text itself, not its full-width blocks
         if (!tn.nodeValue.trim()) continue;
@@ -1591,7 +1717,10 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
         Array.prototype.forEach.call(rg.getClientRects(), function (r) { copyR = Math.max(copyR, r.right - stLeft); });
       }
       Array.prototype.forEach.call(stations[0].querySelectorAll(".copy .btn"), function (el) { copyR = Math.max(copyR, el.getBoundingClientRect().right - stLeft); });
-      pole.style.visibility = copyR + 60 < W * 0.76 - 40 ? "" : "hidden";
+      var towerX = show ? W - x - w / 2 : W, pw = pole.offsetWidth || 60;
+      var px = Math.round((copyR + towerX) / 2);
+      pole.style.left = px + "px";
+      pole.style.visibility = towerX - copyR >= pw + 36 ? "" : "hidden";
     }
   }
   function mapPoint(s) {
@@ -1621,6 +1750,7 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
     stations.forEach(function (st, j) { st.classList.toggle("arrived", j === i); });
     if (i === 4) showFormat(currentFormat());
     if (i === 2) sprayArrive(); else sprayLeave();
+    if (i === 0) boardStart(); else boardStop();
     prevBtn.hidden = i === 0;
     prevLabel.textContent = STEP[Math.max(0, i - 1)];
     nextLabel.textContent = i === 5 ? "Clubhouse" : STEP[i + 1];
