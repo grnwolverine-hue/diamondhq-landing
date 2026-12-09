@@ -139,7 +139,19 @@ body:not(.at-start) .start { opacity: 0; pointer-events: none; }
   var cur = 0, moving = false, shown = null;
   var live = document.getElementById('live');
 
-  function src(v) { if (!v.src) { v.src = mobile ? v.dataset.srcM : v.dataset.src; v.preload = 'auto'; v.load(); } }
+  // light = 720p files. Phones always; laptops too if ?q=low, or after a move that drops >8% of frames.
+  var light = mobile || /[?&]q=low/.test(location.search);
+  function src(v) { if (!v.src) { v.src = light ? v.dataset.srcM : v.dataset.src; v.preload = 'auto'; v.load(); } }
+  function quality() { var t = 0, d = 0; vids.forEach(function (v) { if (v.getVideoPlaybackQuality) { var q = v.getVideoPlaybackQuality(); t += q.totalVideoFrames; d += q.droppedVideoFrames; } }); return [t, d]; }
+  var q0 = [0, 0];
+  function checkDrops() {
+    if (light) return;
+    var q = quality(), t = q[0] - q0[0], d = q[1] - q0[1];
+    if (t > 30 && d / t > 0.08) { // struggling: swap every leg not yet shown to the 720p file
+      light = true;
+      vids.forEach(function (v) { if (v !== shown && v.src) { v.removeAttribute('src'); v.load(); } });
+    }
+  }
   function warm(from) { // load the legs the next move needs, plus one beyond
     var a = Math.max(STOP_LEG[from], 0), b = STOP_LEG[Math.min(from + 1, STOP_LEG.length - 1)] + 1;
     for (var i = a; i <= Math.min(b, vids.length - 1); i++) src(vids[i]);
@@ -183,7 +195,8 @@ body:not(.at-start) .start { opacity: 0; pointer-events: none; }
     copies[cur].classList.remove('on'); still.classList.remove('on');
     if (dir < 0 || reduce) { moving = true; setTimeout(function () { cutTo(k); }, 250); return; }
     moving = true; document.body.classList.add('moving');
-    playLeg(STOP_LEG[cur] + 1, STOP_LEG[k], function () { park(k); });
+    q0 = quality();
+    playLeg(STOP_LEG[cur] + 1, STOP_LEG[k], function () { checkDrops(); park(k); });
   }
   window.dhqGo = go;
 
