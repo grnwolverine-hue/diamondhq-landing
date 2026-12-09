@@ -4,7 +4,7 @@
 # previous stop. Reduced motion = cut between stops, nothing plays.
 #   python3 build.py
 LEGS = [
-    # stem, playback rate, label
+    # stem, speed-up baked into the file by ../play/bake.sh (page plays every file at 1x), label
     ("leg1", 3.0, "Arrival"),           # clip 1, edited (box + field snow removed)
     ("legdeck", 1.8, "On deck"),        # new Dec 9: descends to the on-deck circle, third-base side
     ("legod", 1.0, "Batter's box"),
@@ -44,7 +44,7 @@ STOPS = [
 ]
 
 vids = "\n".join(
-    f'''  <video class="leg" data-i="{i}" data-src="assets/{stem}.mp4" data-src-m="assets/{stem}-m.mp4" data-rate="{rate}" poster="assets/{stem.replace('leg', 'p', 1)}.webp" muted playsinline preload="none" aria-hidden="true"></video>'''
+    f'''  <video class="leg" data-i="{i}" data-src="assets/{stem}.mp4" data-src-m="assets/{stem}-m.mp4" data-rate="1" poster="assets/{stem.replace('leg', 'p', 1)}.webp" muted playsinline preload="none" aria-hidden="true"></video>'''
     for i, (stem, rate, _) in enumerate(LEGS))
 copies = "\n".join(
     f'''  <section class="copy{' copy--hero' if k == 0 else ''}" data-stop="{k}" aria-hidden="true">
