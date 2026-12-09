@@ -53,7 +53,7 @@ copies = "\n".join(
 stop_legs = [leg for leg, _, _ in STOPS]
 stop_bases = [b for _, b, _ in STOPS]
 # sharp stills that dissolve in once the camera parks (motion blur in the clip's last frame)
-STILLS = {4: 'assets/s-second.webp'}
+STILLS = {3: 'assets/s-first.webp', 4: 'assets/s-second.webp'}
 # app piece shown beside the copy at each stop: Run the Bases ?panel=N (0 live field, 1 pad+scoresheet,
 # 2 spray chart, 3 league, 4 brackets, 5 box score). Rendered at desktop width and scaled into the card.
 PANELS = {1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5}
