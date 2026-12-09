@@ -243,6 +243,21 @@ a { color: inherit; }
 .fadein { opacity: clamp(0, (var(--p) - var(--d, 0)) * 4, 1); }
 /* Scorekeeper action pad: same grid, colours, code-over-label and radius as OutcomeButtons in the app */
 .pad16-wrap { margin-top: var(--sc-4); max-width: 520px; }
+.pad16-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.pad16-head .pad16-note { margin-bottom: 0; }
+.pad-undo { min-height: 38px; padding: 0 16px; border-radius: 10px; cursor: pointer; font: 700 0.92rem var(--sc-font-text); color: var(--sc-ink);
+  background: transparent; border: 1.5px solid color-mix(in oklab, var(--sc-ink) 30%, transparent); transition: transform 120ms var(--sc-ease-out), border-color 150ms var(--sc-ease-out); }
+.pad-undo:active { transform: scale(0.96); }
+.pad-undo:disabled { opacity: 0.4; cursor: default; }
+@media (hover: hover) and (pointer: fine) { .pad-undo:not(:disabled):hover { border-color: var(--sc-accent); } }
+.ob:disabled { opacity: 0.4; cursor: default; filter: none; transform: none; }
+.paper__legend { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; font-size: 0.72rem; font-weight: 600; color: #4F4A3F; }
+.paper__legend span { display: inline-block; width: 16px; height: 3px; border-radius: 2px; }
+.paper__legend .k-bat { background: #23314F; } .paper__legend .k-adv { background: #B42318; margin-left: 10px; }
+.paper .mark.adv { stroke: #B42318; }
+.paper .runfill.adv { fill: rgba(180, 35, 24, 0.20); }
+.paper .outx { stroke: #B42318; stroke-width: 2.2; stroke-linecap: round; fill: none; }
+.paper .upnext { fill: none; stroke: #C9A227; stroke-width: 2; stroke-dasharray: 4 3; }
 .pad16-note { font-size: 0.86rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--sc-ink-soft); margin-bottom: 8px; }
 .pad16 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .ob { height: clamp(44px, 6.2vh, 60px); padding: 0; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer;
@@ -392,6 +407,7 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
   .pad16 { gap: 5px; }
   .formats .xl { display: none; }
   .formats { gap: 6px; flex-wrap: nowrap; } .formats button { min-height: 42px; padding: 0 12px; font-size: 0.9rem; } .pad16-note { font-size: 0.74rem; margin-bottom: 6px; }
+  .pad-undo { min-height: 36px; padding: 0 12px; font-size: 0.85rem; } .paper__legend { font-size: 0.62rem; }
   .station--coach .paper svg { max-height: 120px; }
   .paper__head { font-size: 0.72rem; }
   .card { padding: 16px; }
@@ -558,10 +574,10 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
                   <line x1="20" y1="199" x2="182" y2="199" stroke-dasharray="0"/>
                 </g>
                 <text class="lab" x="26" y="16">PLAYERS</text><text class="lab" x="155" y="16">POS</text>
-                <text class="lab" x="207" y="16">1</text>
-                <text class="lab" x="263" y="16">2</text>
-                <text class="lab" x="319" y="16">3</text>
-                <text class="lab" x="375" y="16">4</text>
+                <text class="lab" x="207" y="16" data-inn="0">1</text>
+                <text class="lab" x="263" y="16" data-inn="1">2</text>
+                <text class="lab" x="319" y="16" data-inn="2">3</text>
+                <text class="lab" x="375" y="16" data-inn="3">4</text>
                 <text class="lab" x="419" y="16">AB</text>
                 <text class="lab" x="457" y="16">H</text>
                 <text class="lab" x="492" y="16">RBI</text>
@@ -600,9 +616,10 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
                 <text class="ink-t stat" x="374" y="233" data-tot="3"></text>
                 <g data-marks></g>
               </svg>
+              <p class="paper__legend"><span class="k-bat"></span>How the batter reached <span class="k-adv"></span>Moved up by a later batter</p>
             </div>
             <div class="pad16-wrap">
-              <p class="pad16-note">Or tap it on Scorekeeper's action pad. Try one:</p>
+              <div class="pad16-head"><p class="pad16-note">Or tap it on Scorekeeper's action pad. Try one:</p><button type="button" class="pad-undo" data-pad-undo disabled>Undo</button></div>
               <div class="pad16" role="group" aria-label="Scorekeeper action pad">
                 <button type="button" class="ob ob--hits" data-code="1B" data-label="Single"><b>1B</b>Single</button>
                 <button type="button" class="ob ob--hits" data-code="2B" data-label="Double"><b>2B</b>Double</button>
@@ -1000,72 +1017,203 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
   reset();
 
   /* ------------------------------------------------- the action pad -- */
-  /* Taps on the real pad are scored on the paper sheet the way a scorer would: the base path is
-     pencilled on that box's diamond (single to first, double to second, home run all the way round
-     and shaded), outs are written as their code, and AB / H / inning totals count up. */
+  /* The real Scorekeeper pad, scored on the paper sheet with the app's own base-running rules
+     (ported from applyOutcome / applyToStatLine in scorekeeper-app src/scrimmage-shared.jsx).
+     Blue pencil = how the batter reached; red = how a later batter moved that runner up.
+     Three outs end the inning; the next batter starts the next column. Undo steps back a play. */
   var book = document.querySelector("[data-scorebook]");
   var marks = book.querySelector("[data-marks]");
   var padStatus = document.querySelector("[data-pad-status]");
+  var padUndo = document.querySelector("[data-pad-undo]");
+  var padBtns = document.querySelectorAll(".pad16 .ob");
   var NS = "http://www.w3.org/2000/svg";
-  var SH = { xin: 182, inw: 56, hdr: 24, rh: 48, h: 12, innings: 4, rows: 4 };
-  var BASES = { "1B": 1, "BUNT": 1, "2B": 2, "3B": 3, "HR": 4, "BB": 1, "E": 1, "FC": 1 };
-  var HITS = { "1B": 1, "BUNT": 1, "2B": 1, "3B": 1, "HR": 1 };
-  var NO_AB = { "BB": 1, "SF": 1, "SH": 1 };
-  var PRESET = [[0, 1, "1B"], [1, 1, "K"], [2, 1, "GO"], [3, 1, "BB"]];   // [row, inning, code] already in pencil
-  var queue = [], stats;
-  for (var inn = 2; inn <= SH.innings; inn++) for (var row = 0; row < SH.rows; row++) queue.push([row, inn]);
-  var next = 0;
-  function el(tag, attrs, text) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
-  function scoreCell(row, inn, code, fresh) {
-    var cx = SH.xin + (inn - 1) * SH.inw + SH.inw / 2, cy = SH.hdr + row * SH.rh + SH.rh / 2 + 2, h = SH.h;
-    var pts = [[cx, cy + h], [cx + h, cy], [cx, cy - h], [cx - h, cy], [cx, cy + h]];
-    var g = el("g", fresh ? { "class": "new-g" } : {});
-    var n = BASES[code];
-    if (n) {
-      if (n === 4) g.appendChild(el("path", { "class": "runfill" + (fresh ? " new-t" : ""), d: "M" + pts.slice(0, 4).map(function (p) { return p.join(" "); }).join(" L") + " Z" }));
-      var d = "M" + pts[0].join(" ");
-      for (var k = 1; k <= n; k++) d += " L" + pts[k].join(" ");
-      g.appendChild(el("path", { "class": "mark" + (fresh ? " new" : ""), d: d, pathLength: "1" }));
-      g.appendChild(el("text", { "class": "code" + (fresh ? " new-t" : ""), x: cx - SH.inw / 2 + 4, y: cy - h - 3 }, code));
-    } else if (code === "K") {
-      g.appendChild(el("text", { "class": "kbig" + (fresh ? " new-t" : ""), x: cx - 8, y: cy + 9 }, "K"));
-    } else {
-      g.appendChild(el("text", { "class": "code" + (fresh ? " new-t" : ""), x: cx - 9, y: cy + 4 }, code));
+  var SH = { xin: 182, inw: 56, hdr: 24, rh: 48, h: 12, cols: 4, rows: 4 };
+  var ADV = { "1B": "1B", "2B": "2B", "3B": "3B", "HR": "HR", "BUNT": "1B", "K": "OUT", "GO": "OUT", "FO": "OUT", "E": "E", "LO": "OUT", "PO": "OUT", "DP": "DP", "BB": "BB", "SH": "SH", "SF": "SF", "FC": "FC" };
+  var NEEDS_RUNNER = { DP: 1, SF: 1, SH: 1, FC: 1 };
+  var PRESET = ["1B", "K", "GO", "FO"];    // inning 1 already in pencil: Morin singles and is stranded
+  var taps = [];
+
+  // --- the app's base-running rules (same moves and outs as applyOutcome) ---
+  function applyOutcome(code, bases, batter) {
+    var b = { first: bases.first, second: bases.second, third: bases.third }, moves = [], adv = ADV[code] || "OUT";
+    function mv(id, to) { moves.push({ id: id, to: to }); }
+    if (adv === "OUT") return { bases: b, moves: moves, outs: 1 };
+    if (adv === "DP") {
+      if (b.first) b.first = null; else if (b.second) b.second = null; else if (b.third) b.third = null;
+      return { bases: b, moves: moves, outs: 2 };
     }
-    marks.appendChild(g);
-    if (!NO_AB[code]) stats.ab[row]++;
-    if (HITS[code]) stats.h[row]++;
-    if (code === "HR") { stats.runs[inn - 1]++; stats.rbi[row]++; }
+    if (adv === "SF") {
+      var sc = b.third || b.second || b.first;
+      if (sc) { mv(sc, 4); if (b.third === sc) b.third = null; else if (b.second === sc) b.second = null; else b.first = null; }
+      return { bases: b, moves: moves, outs: 1 };
+    }
+    if (adv === "SH") {
+      if (b.third) mv(b.third, 4);
+      if (b.second) mv(b.second, 3);
+      if (b.first) mv(b.first, 2);
+      return { bases: { first: null, second: b.first || null, third: b.second || null }, moves: moves, outs: 1 };
+    }
+    if (adv === "FC") {
+      var outBase = b.first ? "first" : b.second ? "second" : b.third ? "third" : null;
+      var t = b.third, s2 = b.second, f = b.first, nt = null, ns = null;
+      if (outBase === "first") { if (t) mv(t, 4); if (s2) { mv(s2, 3); nt = s2; } }
+      else if (outBase === "second") { if (t) mv(t, 4); if (f) { mv(f, 2); ns = f; } }
+      else if (outBase === "third") { if (s2) { mv(s2, 3); nt = s2; } if (f) { mv(f, 2); ns = f; } }
+      mv(batter, 1);
+      return { bases: { first: batter, second: ns, third: nt }, moves: moves, outs: outBase ? 1 : 0 };
+    }
+    if (code === "BUNT" || adv === "BB") {       // only forced runners move
+      if (b.first) {
+        if (b.second) { if (b.third) mv(b.third, 4); mv(b.second, 3); b.third = b.second; }
+        mv(b.first, 2); b.second = b.first;
+      }
+      b.first = batter; mv(batter, 1);
+      return { bases: b, moves: moves, outs: 0 };
+    }
+    if (adv === "E" || adv === "1B") {
+      if (b.third) mv(b.third, 4);
+      if (b.second) mv(b.second, 3);
+      if (b.first) mv(b.first, 2);
+      mv(batter, 1);
+      return { bases: { first: batter, second: b.first || null, third: b.second || null }, moves: moves, outs: 0 };
+    }
+    if (adv === "2B") {
+      if (b.third) mv(b.third, 4);
+      if (b.second) mv(b.second, 4);
+      if (b.first) mv(b.first, 3);
+      mv(batter, 2);
+      return { bases: { first: null, second: batter, third: b.first || null }, moves: moves, outs: 0 };
+    }
+    if (adv === "3B") {
+      if (b.first) mv(b.first, 4);
+      if (b.second) mv(b.second, 4);
+      if (b.third) mv(b.third, 4);
+      mv(batter, 3);
+      return { bases: { first: null, second: null, third: batter }, moves: moves, outs: 0 };
+    }
+    if (adv === "HR") {
+      if (b.first) mv(b.first, 4);
+      if (b.second) mv(b.second, 4);
+      if (b.third) mv(b.third, 4);
+      mv(batter, 4);
+      return { bases: { first: null, second: null, third: null }, moves: moves, outs: 0 };
+    }
+    return { bases: b, moves: moves, outs: 0 };
   }
-  function paintStats() {
-    for (var r = 0; r < SH.rows; r++) {
-      book.querySelector('[data-ab="' + r + '"]').textContent = stats.ab[r] || "";
-      book.querySelector('[data-h="' + r + '"]').textContent = stats.h[r] || (stats.ab[r] ? "0" : "");
-      book.querySelector('[data-rbi="' + r + '"]').textContent = stats.rbi[r] || (stats.ab[r] ? "0" : "");
+
+  // --- replay every play from the start, so Undo is exact ---
+  function simulate(list) {
+    var st = { col: 0, outs: 0, batter: 0, bases: { first: null, second: null, third: null }, cells: {}, order: [],
+      inning: 1, colInn: [], ab: [0, 0, 0, 0], h: [0, 0, 0, 0], rbi: [0, 0, 0, 0], runs: {}, full: false };
+    for (var n = 0; n < list.length; n++) {
+      var code = list[n].code, fresh = list[n].fresh, r = st.batter;
+      if (st.col < SH.cols && st.cells[r + "," + st.col]) st.col++;            // batted around: next column, as scorers do
+      if (st.col >= SH.cols) { st.full = true; break; }
+      var key = r + "," + st.col, col = st.col;
+      st.colInn[col] = st.inning;              // a batted-around column keeps the inning number
+      var cell = { row: r, col: col, code: code, at: 0, segs: [], out: null, scored: null, fresh: fresh };
+      st.cells[key] = cell; st.order.push(key);
+      var before = [st.bases.first, st.bases.second, st.bases.third];
+      var res = applyOutcome(code, st.bases, key);
+      var scored = 0;
+      res.moves.forEach(function (m) {
+        var c = st.cells[m.id];
+        c.segs.push({ from: c.at, to: m.to, kind: m.id === key ? "bat" : "adv", fresh: fresh });
+        c.at = m.to;
+        if (m.to === 4) { c.scored = m.id === key ? "bat" : "adv"; scored++; st.runs[st.inning] = (st.runs[st.inning] || 0) + 1; }
+      });
+      var after = [res.bases.first, res.bases.second, res.bases.third];
+      before.forEach(function (id, i) {            // a runner who left the bases without scoring was put out
+        if (id && after.indexOf(id) < 0 && st.cells[id].at !== 4) st.cells[id].out = { base: i + 1, fresh: fresh };
+      });
+      var adv = ADV[code];
+      if (adv !== "BB" && adv !== "SF" && adv !== "SH") st.ab[r]++;
+      if (code === "1B" || code === "2B" || code === "3B" || code === "HR" || code === "BUNT") st.h[r]++;
+      if (adv !== "E") st.rbi[r] += scored;        // runs that score on an error aren't RBIs (app rule)
+      st.bases = res.bases;
+      st.outs += res.outs;
+      st.batter = (r + 1) % SH.rows;
+      if (st.outs >= 3) { st.inning++; st.outs = 0; st.bases = { first: null, second: null, third: null }; st.col++; }
     }
-    for (var i = 0; i < SH.innings; i++) {
-      var used = i === 0 || queue.slice(0, next).some(function (c) { return c[1] === i + 1; });
-      book.querySelector('[data-tot="' + i + '"]').textContent = used ? String(stats.runs[i]) : "";
-    }
+    return st;
   }
-  function resetSheet() {
+
+  function svgEl(tag, attrs, text) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+  function geo(cell) {
+    var cx = SH.xin + cell.col * SH.inw + SH.inw / 2, cy = SH.hdr + cell.row * SH.rh + SH.rh / 2 + 2, h = SH.h;
+    return { cx: cx, cy: cy, pts: [[cx, cy + h], [cx + h, cy], [cx, cy - h], [cx - h, cy], [cx, cy + h]] };
+  }
+  function sheetRender(st) {
     while (marks.firstChild) marks.removeChild(marks.firstChild);
-    stats = { ab: [0, 0, 0, 0], h: [0, 0, 0, 0], rbi: [0, 0, 0, 0], runs: [0, 0, 0, 0] };
-    next = 0;
-    PRESET.forEach(function (c) { scoreCell(c[0], c[1], c[2], false); });
-    paintStats();
+    st.order.forEach(function (key) {
+      var c = st.cells[key], g = geo(c), adv = ADV[c.code];
+      var lastFresh = c.segs.length && c.segs[c.segs.length - 1].fresh;
+      if (c.scored) marks.appendChild(svgEl("path", { "class": "runfill" + (c.scored === "adv" ? " adv" : "") + (lastFresh ? " new-t" : ""),
+        d: "M" + g.pts.slice(0, 4).map(function (p) { return p.join(" "); }).join(" L") + " Z" }));
+      c.segs.forEach(function (sg) {
+        var d = "M" + g.pts[sg.from].join(" ");
+        for (var k = sg.from + 1; k <= sg.to; k++) d += " L" + g.pts[k].join(" ");
+        marks.appendChild(svgEl("path", { "class": "mark" + (sg.kind === "adv" ? " adv" : "") + (sg.fresh ? " new" : ""), d: d, pathLength: "1" }));
+      });
+      if (c.out) {
+        var p = g.pts[c.out.base];
+        marks.appendChild(svgEl("path", { "class": "outx" + (c.out.fresh ? " new-t" : ""),
+          d: "M" + (p[0] - 4) + " " + (p[1] - 4) + " L" + (p[0] + 4) + " " + (p[1] + 4) + " M" + (p[0] + 4) + " " + (p[1] - 4) + " L" + (p[0] - 4) + " " + (p[1] + 4) }));
+      }
+      var reached = c.segs.length && c.segs[0].kind === "bat";
+      if (c.code === "K") marks.appendChild(svgEl("text", { "class": "kbig" + (c.fresh ? " new-t" : ""), x: g.cx - 8, y: g.cy + 9 }, "K"));
+      else if (reached) marks.appendChild(svgEl("text", { "class": "code" + (c.fresh ? " new-t" : ""), x: g.cx - SH.inw / 2 + 4, y: g.cy - SH.h - 3 }, c.code));
+      else marks.appendChild(svgEl("text", { "class": "code" + (c.fresh ? " new-t" : ""), x: g.cx - 9, y: g.cy + 4 }, c.code));
+    });
+    // dashed gold box on whoever is up next
+    if (!st.full) {
+      var nr = st.batter, nc = st.col + (st.cells[nr + "," + st.col] ? 1 : 0);
+      if (nc < SH.cols) marks.appendChild(svgEl("rect", { "class": "upnext", x: SH.xin + nc * SH.inw + 3, y: SH.hdr + nr * SH.rh + 3, width: SH.inw - 6, height: SH.rh - 6, rx: 4 }));
+    }
+    for (var r = 0; r < SH.rows; r++) {
+      var batted = st.order.some(function (k) { return +k.split(",")[0] === r; });
+      book.querySelector('[data-ab="' + r + '"]').textContent = batted ? st.ab[r] : "";
+      book.querySelector('[data-h="' + r + '"]').textContent = batted ? st.h[r] : "";
+      book.querySelector('[data-rbi="' + r + '"]').textContent = batted ? st.rbi[r] : "";
+    }
+    // inning numbers across the top: a column the lineup batted around into keeps its inning's number,
+    // and the inning's runs sit under the last column it used
+    var prevInn = 0;
+    for (var i = 0; i < SH.cols; i++) {
+      var inn = st.colInn[i] != null ? st.colInn[i] : prevInn + 1;
+      prevInn = inn;
+      book.querySelector('[data-inn="' + i + '"]').textContent = inn;
+      var last = st.colInn[i] != null && st.colInn[i + 1] !== st.colInn[i];
+      book.querySelector('[data-tot="' + i + '"]').textContent = last ? String(st.runs[st.colInn[i]] || 0) : "";
+    }
+    // like the app: plays that need a runner are greyed out when the bases are empty
+    var empty = !st.bases.first && !st.bases.second && !st.bases.third;
+    Array.prototype.forEach.call(padBtns, function (b) { b.disabled = empty && !!NEEDS_RUNNER[b.dataset.code]; });
+    padUndo.disabled = taps.length === 0;
   }
-  resetSheet();
-  Array.prototype.forEach.call(document.querySelectorAll(".pad16 .ob"), function (b) {
+  function events(lastFresh) {
+    var list = PRESET.map(function (c) { return { code: c, fresh: false }; });
+    taps.forEach(function (c, i) { list.push({ code: c, fresh: !!lastFresh && i === taps.length - 1 }); });
+    return list;
+  }
+  Array.prototype.forEach.call(padBtns, function (b) {
     b.addEventListener("click", function () {
-      if (next >= queue.length) resetSheet();
-      var cell = queue[next++];
-      scoreCell(cell[0], cell[1], b.dataset.code, true);
-      paintStats();
+      taps.push(b.dataset.code);
+      var st = simulate(events(true));
+      if (st.full) { taps = [b.dataset.code]; st = simulate(events(true)); }   // sheet full: start a fresh game
+      sheetRender(st);
       b.classList.add("pressed"); setTimeout(function () { b.classList.remove("pressed"); }, 160);
-      padStatus.textContent = b.dataset.label + " scored for batter " + (cell[0] + 1) + ", inning " + cell[1] + ".";
+      var last = st.cells[st.order[st.order.length - 1]];
+      padStatus.textContent = b.dataset.label + " for batter " + (last.row + 1) + ".";
     });
   });
+  padUndo.addEventListener("click", function () {
+    if (!taps.length) return;
+    var undone = taps.pop();
+    sheetRender(simulate(events(false)));
+    padStatus.textContent = "Undid " + undone + ".";
+  });
+  sheetRender(simulate(events(false)));
 
   /* ------------------------------------------------ tournament formats -- */
   var fmtBtns = document.querySelectorAll("[data-fmt-btn]");
