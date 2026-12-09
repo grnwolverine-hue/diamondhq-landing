@@ -231,7 +231,8 @@ a { color: inherit; }
   100% { transform: rotate(360deg) translateX(var(--r, 40px)) translateY(0)    rotate(-360deg); }
 }
 /* the app's live-game field (BaseDiamond in scrimmage-shared.jsx) on the opening screen */
-.visual--board { justify-self: end; width: 100%; max-width: 440px; }
+.circuit-on .visual--board { transform-origin: top right; }
+.visual--board { justify-self: end; width: 100%; max-width: 400px; }
 .lf { position: relative; margin: 0; background: #12151A; border: 1px solid #2A2D34; border-radius: 16px; overflow: hidden; box-shadow: var(--sc-e3); }
 .lf__field { display: block; width: 100%; height: auto; }
 .lf .bbase { fill: #F2F0E8; stroke: #1B1B1B; stroke-opacity: 0.35; stroke-width: 1; transition: fill 200ms var(--sc-ease-out); }
@@ -256,6 +257,41 @@ a { color: inherit; }
 @media (max-width: 899px) { .visual--board { justify-self: center; max-width: 360px; } }
 @media (max-width: 760px) { .visual--board { max-width: 300px; } .lf__note { display: none; } .bd-score b { font-size: 2.2rem; } .bd-mid b { font-size: 1.35rem; } .bd-chip { font-size: 0.66rem; } }
 @media (max-width: 760px) and (max-height: 760px) { .visual--board { display: none; } }
+@media (min-width: 900px) { article.station--score .station__inner { grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr); } }
+.visual--final { justify-self: end; width: 100%; max-width: 470px; }
+.final { background: #12151A; border: 1px solid #2A2D34; border-radius: 16px; padding: 18px 20px 14px; box-shadow: var(--sc-e3); }
+.final__head { display: flex; align-items: center; gap: 10px; }
+.final__tag { font: 400 1rem/1 var(--sc-font-display); letter-spacing: 0.12em; padding: 5px 9px 3px; border-radius: 6px; background: var(--sc-accent); color: #15110F; }
+.final__where { font-size: 0.8rem; color: var(--sc-ink-soft); }
+.final__score { margin: 10px 0 12px; font: 400 clamp(1.6rem, 2.4vw, 2.2rem)/1 var(--sc-font-display); letter-spacing: 0.02em; color: var(--sc-ink-soft); }
+.final__score b { font-weight: 400; color: var(--sc-ink); }
+.final__line { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.final__line th, .final__line td { padding: 7px 0; text-align: center; font-size: 0.92rem; border-bottom: 1px solid #23262E; }
+.final__line thead th { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; color: var(--sc-ink-soft); padding-top: 0; }
+.final__line tbody th { text-align: left; font-weight: 600; font-size: 0.86rem; padding-right: 8px; white-space: nowrap; }
+.final__line .r { font-weight: 700; color: var(--sc-ink); border-left: 1px solid #2A2D34; }
+.final__line tr.win th, .final__line tr.win .r { color: var(--sc-accent); }
+.final__line td[data-inn] { color: #C9CED6; }
+.final__pog { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: baseline; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #0C0E14; border: 1px solid #23262E; }
+.final__pog span { grid-column: 1 / -1; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sc-accent); margin-bottom: 2px; }
+.final__pog b { font: 400 1.4rem/1 var(--sc-font-display); letter-spacing: 0.03em; } .final__pog em { font-style: normal; font-size: 0.86rem; color: var(--sc-ink-soft); }
+.final__note { margin-top: 10px; font-size: 0.8rem; color: var(--sc-ink-soft); }
+.final .sample { margin-top: 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .circuit-on .station--score .final__line td[data-inn], .circuit-on .station--score .final__line .r { opacity: 0; transition: opacity 260ms var(--sc-ease-out); }
+  .circuit-on .station--score.arrived .final__line td[data-inn], .circuit-on .station--score.arrived .final__line .r { opacity: 1; }
+  .circuit-on .station--score.arrived .final__line td[data-inn="0"] { transition-delay: 250ms; }
+  .circuit-on .station--score.arrived .final__line td[data-inn="1"] { transition-delay: 360ms; }
+  .circuit-on .station--score.arrived .final__line td[data-inn="2"] { transition-delay: 470ms; }
+  .circuit-on .station--score.arrived .final__line td[data-inn="3"] { transition-delay: 580ms; }
+  .circuit-on .station--score.arrived .final__line td[data-inn="4"] { transition-delay: 690ms; }
+  .circuit-on .station--score.arrived .final__line td[data-inn="5"] { transition-delay: 800ms; }
+  .circuit-on .station--score.arrived .final__line td[data-inn="6"] { transition-delay: 910ms; }
+  .circuit-on .station--score.arrived .final__line .r { transition-delay: 1100ms; }
+}
+@media (max-width: 899px) { .visual--final { justify-self: start; max-width: 420px; } }
+@media (max-width: 760px) { .final { padding: 12px 14px 10px; } .final__note { display: none; } .final__line th, .final__line td { padding: 5px 0; font-size: 0.8rem; } .final__pog { margin-top: 8px; padding: 7px 10px; } }
+@media (max-width: 760px) and (max-height: 760px) { .visual--final { display: none; } }
 .front { width: 700vw; }
 .tuft { position: absolute; bottom: -2vh; pointer-events: none; width: 26vw; height: 10vh; background: radial-gradient(closest-side, #0F2216, transparent); filter: blur(6px); opacity: 0.9; }
 
@@ -1011,6 +1047,20 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
             <p class="hero-sub">Pick the pass for your role. The 2027 early bird ends March 15. No app store: it opens in your browser, or add it to your home screen. Built in Prince George, BC.</p>
             <div class="actions"><a class="btn" href="#passes" data-go="pass">Get scoring</a></div>
           </div>
+          <div class="visual visual--final">
+            <div class="final" data-final>
+              <div class="final__head"><span class="final__tag">Final</span><span class="final__where">Night Owls at Gravel Pit</span></div>
+              <p class="final__score"><b>Night Owls 7</b>, Gravel Pit 4</p>
+              <table class="final__line">
+                <caption class="sr-only">Linescore, 7 innings</caption>
+                <thead><tr><th scope="col"><span class="sr-only">Team</span></th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th><th scope="col">6</th><th scope="col">7</th><th scope="col" class="r">R</th><th scope="col">H</th><th scope="col">E</th></tr></thead>
+                <tbody><tr class="win"><th scope="row">Owls</th><td data-inn="0">1</td><td data-inn="1">0</td><td data-inn="2">1</td><td data-inn="3">4</td><td data-inn="4">0</td><td data-inn="5">0</td><td data-inn="6">1</td><td class="r">7</td><td>12</td><td>1</td></tr><tr><th scope="row">Gravel Pit</th><td data-inn="0">0</td><td data-inn="1">2</td><td data-inn="2">1</td><td data-inn="3">0</td><td data-inn="4">0</td><td data-inn="5">1</td><td data-inn="6">0</td><td class="r">4</td><td>8</td><td>2</td></tr></tbody>
+              </table>
+              <div class="final__pog"><span>Player of the game</span><b>J. Lee</b><em>2-for-4, HR, 3 RBI, 2 R</em></div>
+              <p class="final__note">The 4-run 4th is the inning on the opening screen. Box score PDF in one tap after the last out.</p>
+              <p class="sample">Sample game, for illustration.</p>
+            </div>
+          </div>
         </div>
       </article>
     </div>
@@ -1683,7 +1733,10 @@ html:not(.circuit-on) .fmt-graphic { --p: 1; }
       var r = v.getBoundingClientRect();
       if (!r.height) return;
       var top = r.top - stTop, bottom = r.bottom - stTop;
-      if (bottom > limit) v.style.transform = "scale(" + Math.max(0.6, (limit - top) / r.height).toFixed(3) + ")";
+      var lim = limit;
+      // the live field on the opening screen stands in the sky: keep it (and its play line) above the fence on wide screens
+      if (v.classList.contains("visual--board") && innerWidth >= 900) lim = Math.min(lim, parseFloat(root.style.getPropertyValue("--fence-top")) - 14);
+      if (bottom > lim) v.style.transform = "scale(" + Math.max(0.6, (lim - top) / r.height).toFixed(3) + ")";
     });
   }
   /* Light poles: about 10% in from each screen edge, standing on the fence. If that would put a pole
