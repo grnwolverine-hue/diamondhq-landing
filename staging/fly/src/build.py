@@ -6,7 +6,7 @@
 LEGS = [
     # stem, speed-up baked into the file by ../play/bake.sh (page plays every file at 1x), label
     ("leg1", 3.0, "Arrival"),           # clip 1, edited (box + field snow removed)
-    ("legdeck", 1.8, "On deck"),        # new Dec 9: descends to the on-deck circle, third-base side
+    ("legdeck", 1.6, "On deck"),        # new Dec 9: descends to the on-deck circle (from frame 18, after the AI draws the circle in)
     ("legod", 1.0, "Batter's box"),
     ("leg3", 1.4, "First base"),
     ("leg4", 1.5, "Second base"),
@@ -44,7 +44,7 @@ STOPS = [
 ]
 
 vids = "\n".join(
-    f'''  <video class="leg" data-i="{i}" data-src="assets/{stem}.mp4" data-src-m="assets/{stem}-m.mp4" data-rate="1" poster="assets/{stem.replace('leg', 'p', 1)}.webp" muted playsinline preload="none" aria-hidden="true"></video>'''
+    f'''  <video class="leg" data-i="{i}" data-src="assets/{stem}.mp4" data-src-m="assets/{stem}-m.mp4" data-rate="1"{" data-fade=\"1100\"" if stem == "legdeck" else ""} poster="assets/{stem.replace('leg', 'p', 1)}.webp" muted playsinline preload="none" aria-hidden="true"></video>'''
     for i, (stem, rate, _) in enumerate(LEGS))
 copies = "\n".join(
     f'''  <section class="copy{' copy--hero' if k == 0 else ''}" data-stop="{k}" aria-hidden="true">
@@ -170,8 +170,8 @@ body:not(.at-start) .start {{ opacity: 0; pointer-events: none; }}
     var a = Math.max(STOP_LEG[from], 0), b = STOP_LEG[Math.min(from + 1, STOP_LEG.length - 1)] + 1;
     for (var i = a; i <= Math.min(b, vids.length - 1); i++) src(vids[i]);
   }}
-  function show(v) {{ if (shown === v) return; v.classList.add('on'); var old = shown; shown = v;
-    if (old) setTimeout(function () {{ if (shown !== old) old.classList.remove('on'); }}, 420); }}
+  function show(v) {{ if (shown === v) return; var f = +(v.dataset.fade || 380); v.style.transitionDuration = f + 'ms'; v.classList.add('on'); var old = shown; shown = v;
+    if (old) setTimeout(function () {{ if (shown !== old) old.classList.remove('on'); }}, f + 40); }}
   function whenReady(v, fn) {{ if (v.readyState >= 2) fn(); else v.addEventListener('loadeddata', fn, {{ once: true }}); }}
   function park(k) {{
     cur = k; moving = false; document.body.classList.remove('moving');
@@ -208,7 +208,7 @@ body:not(.at-start) .start {{ opacity: 0; pointer-events: none; }}
     if (k < 0 || k >= STOP_LEG.length) return;
     copies[cur].classList.remove('on'); still.classList.remove('on');
     if (dir < 0 || reduce) {{ moving = true; setTimeout(function () {{ cutTo(k); }}, 250); return; }}
-    moving = true; document.body.classList.add('moving');
+    moving = true; document.body.classList.add('moving'); document.body.classList.remove('at-start');
     q0 = quality();
     playLeg(STOP_LEG[cur] + 1, STOP_LEG[k], function () {{ checkDrops(); park(k); }});
   }}
