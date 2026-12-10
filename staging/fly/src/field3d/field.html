@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Field layout</title>
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+
+// ---------- dimensions (feet). Adult slowpitch, confirmed by Jamie ----------
+const BASE = 65;            // home to 1B / 3B, back corner on the line
+const PITCH = 50;           // home point to front of pitcher's plate
+const FENCE_LINE = 280;     // fence distance down the lines
+const FENCE_CF = 300;       // fence distance to centre
+const BAG = 15/12;          // 15 in bags
+const CHALK = 3/12;         // 3 in chalk
+const ODC_R = 2.5;          // on-deck circle, 5 ft diameter
+const SKIN_R = 60;          // skinned infield arc radius from front of pitcher's plate
+const FOUL_GAP = 30;        // foul territory width beside the lines (side fences)
+
+const W = innerWidth, H = innerHeight;
+const renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
+renderer.setSize(W,H); renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x6f8fb8);
+scene.fog = new THREE.Fog(0x6f8fb8, 600, 2200);
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x4a3a2a, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(-200,300,150); scene.add(sun);
+
+// field axes: home at origin, centre field toward -z, 1B side toward +x
+const d1 = new THREE.Vector2(1,-1).normalize();   // home -> 1B (x,z)
+const d3 = new THREE.Vector2(-1,-1).normalize();  // home -> 3B
+const P1 = d1.clone().multiplyScalar(BASE), P3 = d3.clone().multiplyScalar(BASE);
+const P2 = new THREE.Vector2(0,-BASE*Math.SQRT2);
+const fenceR = phi => FENCE_LINE + (FENCE_CF-FENCE_LINE)*Math.cos(2*phi); // phi from centre line
+const fencePt = phi => new THREE.Vector2(Math.sin(phi), -Math.cos(phi)).multiplyScalar(fenceR(phi));
+const POLE1 = fencePt(Math.PI/4), POLE3 = fencePt(-Math.PI/4);
+
+// ---------- ground texture painted top-down ----------
+const X0=-360, X1=360, Z0=-340, Z1=120, PX=8;      // area in feet, px per foot
+const cv = document.createElement('canvas');
+cv.width=(X1-X0)*PX; cv.height=(Z1-Z0)*PX;
+const g = cv.getContext('2d');
+const tx = x => (x-X0)*PX, tz = z => (z-Z0)*PX;
+const GRASS='#3f7a34', DIRT='#b5683c', CH='#f4f2ea';
+g.fillStyle=GRASS; g.fillRect(0,0,cv.width,cv.height);
+// mowing stripes
+g.globalAlpha=.08; g.fillStyle='#000';
+for(let x=X0;x<X1;x+=30){ g.fillRect(tx(x),0,15*PX,cv.height); }
+g.globalAlpha=1;
+g.fillStyle=DIRT;
+// skinned infield arc
+g.beginPath(); g.arc(tx(0),tz(-PITCH),SKIN_R*PX,0,Math.PI*2); g.fill();
+// infield diamond fill (makes sure the skin reaches past the bags)
+g.beginPath(); g.moveTo(tx(0),tz(8));
+[[P1.x+8,P1.y],[0,P2.y-8],[P3.x-8,P3.y]].forEach(([x,z])=>g.lineTo(tx(x),tz(z)));
+g.closePath(); g.fill();
+// dirt around home and the foul-territory dirt near home
+g.beginPath(); g.arc(tx(0),tz(0),28*PX,0,Math.PI*2); g.fill();
+{const A=[[-48,-30],[-49,8],[-24,24],[24,24],[49,8],[48,-30],[0,10]]; g.beginPath(); A.forEach(([x,z],i)=>i?g.lineTo(tx(x),tz(z)):g.moveTo(tx(x),tz(z))); g.closePath(); g.fill();}
+// warning track: ring inside fence
+g.save(); g.beginPath();
+for(let i=0;i<=200;i++){const p=fencePt(-Math.PI/4-0.25+ (Math.PI/2+0.5)*i/200); i?g.lineTo(tx(p.x),tz(p.y)):g.moveTo(tx(p.x),tz(p.y));}
+for(let i=200;i>=0;i--){const ph=-Math.PI/4-0.25+(Math.PI/2+0.5)*i/200; const p=new THREE.Vector2(Math.sin(ph),-Math.cos(ph)).multiplyScalar(fenceR(ph)-15); g.lineTo(tx(p.x),tz(p.y));}
+g.closePath(); g.fill(); g.restore();
+// chalk: foul lines, outer edge on the true line, painted on the fair side
+g.fillStyle=CH;
+function chalkLine(a,b,fairNormal,w=CHALK){ // a,b Vector2 on the true line
+  const n=fairNormal.clone().multiplyScalar(w);
+  g.beginPath(); g.moveTo(tx(a.x),tz(a.y)); g.lineTo(tx(b.x),tz(b.y));
+  g.lineTo(tx(b.x+n.x),tz(b.y+n.y)); g.lineTo(tx(a.x+n.x),tz(a.y+n.y)); g.closePath(); g.fill();
+}
+const n1 = new THREE.Vector2(-1,-1).normalize();  // fair side of the 1B line
+const n3 = new THREE.Vector2(1,-1).normalize();   // fair side of the 3B line
+chalkLine(new THREE.Vector2(0,0), POLE1, n1);
+chalkLine(new THREE.Vector2(0,0), POLE3, n3);
+// running lane: 3 ft outside the 1B line, second half of the line
+{const a=d1.clone().multiplyScalar(BASE/2), b=P1.clone(); const o=n1.clone().multiplyScalar(-3);
+ chalkLine(a.clone().add(o), b.clone().add(o), n1);
+ chalkLine(a.clone().add(o), a, d1.clone().multiplyScalar(-1));}
+// batter's boxes 3 x 7 ft, 6 in off the plate
+function rectStroke(x0,z0,x1,z1){ g.fillRect(tx(x0),tz(z0),(x1-x0)*PX,CHALK*PX); g.fillRect(tx(x0),tz(z1)-CHALK*PX,(x1-x0)*PX,CHALK*PX);
+  g.fillRect(tx(x0),tz(z0),CHALK*PX,(z1-z0)*PX); g.fillRect(tx(x1)-CHALK*PX,tz(z0),CHALK*PX,(z1-z0)*PX); }
+const PH=17/24, plateC=-17/24;                      // plate half-width, plate centre z
+rectStroke(PH+0.5, plateC-3.5, PH+3.5, plateC+3.5);
+rectStroke(-PH-3.5, plateC-3.5, -PH-0.5, plateC+3.5);
+// catcher's box
+rectStroke(-5, 1, 5, 11);
+// circles
+function ring(cx,cz,r,w=CHALK*2){ g.lineWidth=w*PX; g.strokeStyle=CH; g.beginPath(); g.arc(tx(cx),tz(cz),r*PX,0,Math.PI*2); g.stroke(); }
+ring(0,-PITCH,8);                                  // pitching circle
+const ODC3 = new THREE.Vector2(-34,-4), ODC1 = new THREE.Vector2(34,-4);
+ring(ODC3.x,ODC3.y,ODC_R,0.5); ring(ODC1.x,ODC1.y,ODC_R,0.5);
+// coach boxes
+rectStroke(P1.x+12, P1.y-10, P1.x+16, P1.y+10);
+rectStroke(P3.x-16, P3.y-10, P3.x-12, P3.y+10);
+const tex = new THREE.CanvasTexture(cv); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8;
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(X1-X0, Z1-Z0), new THREE.MeshLambertMaterial({map:tex}));
+ground.rotation.x=-Math.PI/2; ground.position.set((X0+X1)/2,0,(Z0+Z1)/2); scene.add(ground);
+const outer = new THREE.Mesh(new THREE.PlaneGeometry(6000,6000), new THREE.MeshLambertMaterial({color:0x22301f}));
+outer.rotation.x=-Math.PI/2; outer.position.y=-0.05; scene.add(outer);
+
+// ---------- bases ----------
+const white = new THREE.MeshLambertMaterial({color:0xffffff});
+function bag(center, rotY){ const m=new THREE.Mesh(new THREE.BoxGeometry(BAG,0.25,BAG),white); m.position.set(center.x,0.125,center.y); m.rotation.y=rotY; scene.add(m); return m; }
+// 1B: back outer corner at 65 ft on the line, outer edge on the line, whole bag fair
+const c1 = P1.clone().sub(d1.clone().multiplyScalar(BAG/2)).add(n1.clone().multiplyScalar(BAG/2));
+const c3 = P3.clone().sub(d3.clone().multiplyScalar(BAG/2)).add(n3.clone().multiplyScalar(BAG/2));
+bag(c1, Math.PI/4); bag(c3, Math.PI/4); bag(P2, Math.PI/4);
+// home plate, point at the origin toward the catcher
+{const s=new THREE.Shape(); const hw=17/24;
+ s.moveTo(0,0); s.lineTo(hw,8.5/12); s.lineTo(hw,17/12); s.lineTo(-hw,17/12); s.lineTo(-hw,8.5/12); s.closePath();
+ const m=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:0.08,bevelEnabled:false}),white);
+ m.rotation.x=Math.PI/2; m.position.y=0.08; scene.add(m);}
+// pitcher's plate 24 x 6 in
+{const m=new THREE.Mesh(new THREE.BoxGeometry(2,0.1,0.5),white); m.position.set(0,0.05,-PITCH-0.25); scene.add(m);}
+
+// ---------- fence, poles, backstop ----------
+const fenceMat = new THREE.MeshLambertMaterial({color:0x1f3a2c, side:THREE.DoubleSide});
+function wall(a,b,h){ const len=a.distanceTo(b); const m=new THREE.Mesh(new THREE.PlaneGeometry(len,h),fenceMat);
+  m.position.set((a.x+b.x)/2,h/2,(a.y+b.y)/2); m.rotation.y=-Math.atan2(b.y-a.y,b.x-a.x); scene.add(m); }
+let prev=null;
+for(let i=0;i<=120;i++){ const p=fencePt(-Math.PI/4+(Math.PI/2)*i/120); if(prev) wall(prev,p,6); prev=p; }
+// foul fences: from each pole, out to the side fence, then back toward the backstop
+const side1a = POLE1.clone().add(n1.clone().multiplyScalar(-FOUL_GAP)), side3a = POLE3.clone().add(n3.clone().multiplyScalar(-FOUL_GAP));
+const side1b = d1.clone().multiplyScalar(20).add(n1.clone().multiplyScalar(-FOUL_GAP)), side3b = d3.clone().multiplyScalar(20).add(n3.clone().multiplyScalar(-FOUL_GAP));
+wall(POLE1, side1a, 6); wall(POLE3, side3a, 6);
+// backstop: chain-link arc behind home only, joined to the side fences
+const linkMat = new THREE.MeshLambertMaterial({color:0x2a2f33, side:THREE.DoubleSide, transparent:true, opacity:0.35, depthWrite:false});
+function link(a,b,h){ const len=a.distanceTo(b); const m=new THREE.Mesh(new THREE.PlaneGeometry(len,h),linkMat);
+  m.position.set((a.x+b.x)/2,h/2,(a.y+b.y)/2); m.rotation.y=-Math.atan2(b.y-a.y,b.x-a.x); scene.add(m); }
+{const pts=[side3b]; for(let i=0;i<=20;i++){const a=-Math.PI*0.42+Math.PI*0.84*i/20; pts.push(new THREE.Vector2(Math.sin(a)*25, Math.cos(a)*25));} pts.push(side1b);
+ for(let i=1;i<pts.length;i++) link(pts[i-1],pts[i], i>1&&i<pts.length-1?16:6);}
+link(side1a, side1b, 6); link(side3a, side3b, 6);
+// foul poles: yellow, 25 ft, standing at the line / fence corner on the fair edge of the line
+const poleMat = new THREE.MeshLambertMaterial({color:0xf2c200});
+[POLE1,POLE3].forEach(p=>{ const m=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,25,12),poleMat); m.position.set(p.x,12.5,p.y); scene.add(m);
+  const f=new THREE.Mesh(new THREE.BoxGeometry(0.1,12,1.5),poleMat); f.position.set(p.x,16,p.y); f.rotation.y=Math.atan2(p.x,p.y)+Math.PI/2; scene.add(f); });
+// light towers
+const towerMat = new THREE.MeshLambertMaterial({color:0x9aa0a6}), lampMat=new THREE.MeshBasicMaterial({color:0xfffbe6});
+[[-0.95,1.0],[-0.55,1.06],[-0.18,1.08],[0.18,1.08],[0.55,1.06],[0.95,1.0],[-1.5,0.5],[1.5,0.5]].forEach(([ph,k])=>{
+  const r=(ph>1.2||ph<-1.2)?70:fenceR(Math.max(-0.9,Math.min(0.9,ph)))*k+25; const p=new THREE.Vector2(Math.sin(ph),-Math.cos(ph)).multiplyScalar(r);
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(0.8,1.2,80,8),towerMat); m.position.set(p.x,40,p.y); scene.add(m);
+  const l=new THREE.Mesh(new THREE.BoxGeometry(8,4,1),lampMat); l.position.set(p.x,80,p.y); l.lookAt(0,0,-120); scene.add(l); });
+// trees: simple cones in a band beyond the fence
+const treeMat=new THREE.MeshLambertMaterial({color:0x173020});
+const cone=new THREE.ConeGeometry(9,45,7); const trees=new THREE.InstancedMesh(cone,treeMat,900); let k=0; const M=new THREE.Matrix4();
+let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647; return seed/2147483647;};
+for(let i=0;i<900;i++){ const ph=-Math.PI+2*Math.PI*rnd(); const r=360+rnd()*500; const s=0.7+rnd()*0.8;
+  M.compose(new THREE.Vector3(Math.sin(ph)*r,22*s,-Math.cos(ph)*r), new THREE.Quaternion(), new THREE.Vector3(s,s,s)); trees.setMatrixAt(k++,M); }
+scene.add(trees);
+// mountains: a low ring of peaks far away
+{const geo=new THREE.ConeGeometry(260,300,5); const mm=new THREE.MeshLambertMaterial({color:0x4d5f7a});
+ for(let i=0;i<26;i++){ const ph=-1.6+3.2*i/25+ (rnd()-.5)*0.1; const r=1600+rnd()*300; const s=0.6+rnd()*0.9; const m=new THREE.Mesh(geo,mm);
+  m.position.set(Math.sin(ph)*r,150*s-40,-Math.cos(ph)*r); m.scale.set(s*1.6,s,s*1.6); scene.add(m);} }
+
+// ---------- camera path: same stops as the current page ----------
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const at2=(v,y=0)=>V(v.x,y,v.y);
+const ahead1=d1.clone(), foul1=n1.clone().multiplyScalar(-1), ahead3=d3.clone(), foul3=n3.clone().multiplyScalar(-1);
+const STOPS = {
+  hero:   {p:V(0,80,150),  t:V(0,0,-110)},
+  ondeck: {p:at2(ODC3.clone().add(new THREE.Vector2(-9,9)),6), t:V(25,0,-45)},
+  box:    {p:V(0,4.5,12), t:V(0,1.5,-60)},
+  first:  {p:at2(P1.clone().sub(ahead1.clone().multiplyScalar(16)).add(foul1.clone().multiplyScalar(5)),6), t:at2(P1.clone().add(ahead1.clone().multiplyScalar(140)),0)},
+  second: {p:V(3,4,P2.y+7), t:V(0,0,P2.y-4)},
+  third:  {p:at2(P3.clone().sub(ahead3.clone().multiplyScalar(9)).add(foul3.clone().multiplyScalar(2)),3.5), t:at2(P3.clone().add(ahead3.clone().multiplyScalar(120)),0)},
+  home:   {p:V(0,95,175),  t:V(0,0,-100)},
+};
+// legs: waypoints for position, end targets interpolated
+const LEGS = [
+  {name:'Arrival',  from:{p:V(0,260,620),t:V(0,0,-60)}, to:STOPS.hero, via:[V(0,170,380)], dur:4},
+  {name:'On deck',  from:STOPS.hero, to:STOPS.ondeck, via:[V(-30,40,80)], dur:4},
+  {name:"Batter's box", from:STOPS.ondeck, to:STOPS.box, via:[V(-18,5,14)], dur:3},
+  {name:'First base', from:STOPS.box, to:STOPS.first, via:[V(10,6,-10), V(22,6,-26)], dur:4},
+  {name:'Second base', from:STOPS.first, to:STOPS.second, via:[at2(P1.clone().add(new THREE.Vector2(-6,-10)),6), V(24,6,-78)], dur:4},
+  {name:'Third base', from:STOPS.second, to:STOPS.third, via:[V(-14,6,-86), V(-34,5,-66)], dur:4},
+  {name:'Heading home', from:STOPS.third, to:{p:V(0,5,14),t:V(0,1,-60)}, via:[V(-30,5,-26), V(-12,5,-4)], dur:4},
+  {name:'Home', from:{p:V(0,5,14),t:V(0,1,-60)}, to:STOPS.home, via:[V(0,30,60)], dur:4},
+];
+LEGS.forEach(L=>{ L.curve=new THREE.CatmullRomCurve3([L.from.p,...L.via,L.to.p],false,'centripetal'); });
+const HOLD=0.7; const TOTAL=LEGS.reduce((s,L)=>s+L.dur+HOLD,0);
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const cam = new THREE.PerspectiveCamera(55, W/H, 0.3, 6000);
+window.TOTAL=TOTAL; window.LEGNAMES=LEGS.map(L=>L.name);
+window.renderAt = sec => {
+  let s=sec, i=0;
+  while(i<LEGS.length-1 && s>LEGS[i].dur+HOLD){ s-=LEGS[i].dur+HOLD; i++; }
+  const L=LEGS[i]; const u=ease(Math.min(1,s/L.dur));
+  cam.position.copy(L.curve.getPoint(u));
+  cam.lookAt(L.from.t.clone().lerp(L.to.t,u));
+  renderer.render(scene,cam); return L.name;
+};
+window.renderPlan = () => {
+  const o=new THREE.OrthographicCamera(-330*W/H*0.62,330*W/H*0.62,200,-200,1,2000);
+  o.position.set(0,800,-120); o.lookAt(0,0,-120); o.up.set(0,0,-1); o.lookAt(0,0,-120);
+  renderer.render(scene,o);
+};
+window.renderView = (p,t,fov=55) => { cam.fov=fov; cam.updateProjectionMatrix(); cam.position.copy(p); cam.lookAt(t); renderer.render(scene,cam); cam.fov=55; cam.updateProjectionMatrix(); };
+window.V=V; window.P1=P1; window.POLE1=POLE1;
+window.ready=true;
+</script></body></html>
