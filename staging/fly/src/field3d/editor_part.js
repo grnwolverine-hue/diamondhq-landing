@@ -117,7 +117,10 @@ function sizeAll(){
   const mw=mapWrap.clientWidth, mh=mapWrap.clientHeight;
   rMap.setPixelRatio(dpr()); rMap.setSize(mw,mh,false); rMap.domElement.style.width=mw+'px'; rMap.domElement.style.height=mh+'px';
   ov.width=mw*dpr(); ov.height=mh*dpr(); ov.style.width=mw+'px'; ov.style.height=mh+'px';
-  const cw=camWrap.clientWidth, ch=Math.round(cw*9/16);
+  // camera view keeps 16:9 but never takes more than ~40% of the screen height, so every control stays in view
+  document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight+'px');
+  const wide=innerWidth>900; let cw=camWrap.clientWidth, ch=Math.round(cw*9/16);
+  if(wide){ const maxH=Math.round(innerHeight*(innerHeight<760?0.34:0.40)); if(ch>maxH){ ch=maxH; cw=Math.round(ch*16/9); } }
   camWrap.style.height=ch+'px';
   rCam.setPixelRatio(dpr()); rCam.setSize(cw,ch,false); rCam.domElement.style.width=cw+'px'; rCam.domElement.style.height=ch+'px';
   pcam.aspect=cw/ch; pcam.updateProjectionMatrix();
@@ -186,7 +189,7 @@ function renderInspector(){
   $('iname').value=p.name||''; $('stopbits').hidden=!p.stop;
   $('isecs').value=String(p.secs||4); $('iarrive').value=p.arrive||'smooth';
   $('ilook').value=p.look||'blend';
-  $('itarget').value=p.target||'home'; $('targetbits').hidden=p.look!=='target';
+  $('itarget').value=p.target||'home'; $('itarget').hidden=p.look!=='target';
   $('customs').hidden=p.look!=='custom';
   $('iyaw').value=String(p.yaw||0); $('iyawn').textContent=Math.round(p.yaw||0)+'°';
   $('ipitch').value=String(p.pitch||0); $('ipitchn').textContent=Math.round(p.pitch||0)+'°';
@@ -333,7 +336,7 @@ $('copy').addEventListener('click',async()=>{ try{ await navigator.clipboard.wri
   $('pname').value=pathName;
   TARGETS && ($('itarget').innerHTML=Object.entries(TARGETS).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join(''));
   setMode('move'); buildLegs(); renderStops(); renderInspector();
-  new ResizeObserver(sizeAll).observe(mapWrap); new ResizeObserver(sizeAll).observe(camWrap);
+  new ResizeObserver(sizeAll).observe(mapWrap); addEventListener('resize',sizeAll);
   sizeAll(); fitView(false); tNow=0; draw();
   setSaved(false, draft ? 'Draft restored from this device' : 'Not saved yet');
   if(window.claude && claude.use){ claude.use('db').then(d=>{ db=d; if(db){ refreshList(); } }).catch(()=>{}); }

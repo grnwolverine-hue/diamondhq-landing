@@ -23,7 +23,7 @@ button[aria-pressed=true]{background:#2c3f61;border-color:#5a7299}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-header{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px max(2vw,12px);border-bottom:1px solid var(--line);background:#0f1828}
+header{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:8px max(1.2vw,10px);border-bottom:1px solid var(--line);background:#0f1828}
 header h1{font-size:18px;margin:0 8px 0 0;font-weight:700;white-space:nowrap}
 header input[type=text]{width:min(240px,100%)}
 #saved{font-size:13px;color:var(--soft)}#saved[data-ok=true]{color:#7be0a0}
@@ -40,38 +40,45 @@ header input[type=text]{width:min(240px,100%)}
   <button id="reset" title="Load the path we built together">Load today's path</button>
 </header>
 <style>
-main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);gap:12px;padding:12px max(2vw,12px)}
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(360px,1fr);gap:10px;padding:10px max(1.2vw,10px);height:calc(100vh - var(--hh,58px))}
 .pane{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-#map{position:relative;height:calc(100vh - 150px);min-height:420px;touch-action:none;background:#22301f}
+#map{position:relative;height:100%;min-height:360px;touch-action:none;background:#22301f}
 #map canvas{position:absolute;inset:0;display:block}
 #overlay{touch-action:none}
 .mapbar{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;z-index:2}
 .mapbar button{background:rgba(13,20,32,.85)}
 .zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
 .zoom button{width:40px;padding:0;background:rgba(13,20,32,.85)}
-#modehint{position:absolute;left:10px;bottom:10px;right:10px;font-size:13px;color:#dfe6f0;background:rgba(13,20,32,.75);padding:6px 10px;border-radius:8px;z-index:2;pointer-events:none}
-.legend{position:absolute;right:10px;bottom:46px;z-index:2;font-size:12px;background:rgba(13,20,32,.75);padding:6px 8px;border-radius:8px;display:grid;gap:3px;pointer-events:none}
+#modehint{position:absolute;left:10px;bottom:10px;right:150px;font-size:13px;color:#dfe6f0;background:rgba(13,20,32,.75);padding:6px 10px;border-radius:8px;z-index:2;pointer-events:none}
+.legend{position:absolute;right:10px;bottom:10px;z-index:2;font-size:12px;background:rgba(13,20,32,.75);padding:6px 8px;border-radius:8px;display:grid;gap:3px;pointer-events:none}
 .legend i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px}
-side{display:grid;gap:12px;align-content:start}
-#cam{position:relative;background:#000}
+side{display:flex;flex-direction:column;gap:10px;min-height:0}
+#campane{flex:none}
+#cam{position:relative;background:#000;display:flex;justify-content:center}
 #cam canvas{display:block}
 #camread{position:absolute;left:8px;bottom:8px;font-size:12px;background:rgba(0,0,0,.55);padding:3px 8px;border-radius:6px}
-.tl{display:grid;grid-template-columns:auto auto auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px}
+.tl{display:grid;grid-template-columns:auto auto auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px}
 .tl input[type=range]{width:100%;accent-color:var(--cam)}
 #time{font-variant-numeric:tabular-nums;font-size:13px;color:var(--soft);white-space:nowrap}
-.stops{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 10px}
-.chip{min-height:34px;padding:4px 10px;font-size:13px;font-weight:600;border-color:#4a3f10;background:#2a2410}
+.stops{display:flex;gap:6px;padding:0 10px 10px;overflow-x:auto;scrollbar-width:thin}
+.chip{flex:none;min-height:32px;padding:3px 10px;font-size:13px;font-weight:600;border-color:#4a3f10;background:#2a2410}
 .chip span{color:var(--soft);font-weight:400;margin-left:4px}
-.card{padding:12px 14px;display:grid;gap:10px}
-.card h2{font-size:16px;margin:0}
-.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center}
-.row label{color:var(--soft);font-size:14px}
+.card{padding:10px 12px;display:grid;gap:8px;align-content:start}
+#insp{flex:1;min-height:0;overflow:auto}
+.ihead{display:flex;gap:6px;align-items:center}.ihead h2{font-size:15px;margin:0;flex:1}
+button.sm{min-height:32px;padding:3px 10px;font-size:13px}
+.row{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:8px;align-items:center}
+.row label{color:var(--soft);font-size:13px}
 .row input[type=range]{width:100%;accent-color:var(--stop)}
-.row input[type=number]{width:80px}
+.row input[type=number]{width:70px;min-height:34px}
+.inl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.inl select,.inl input[type=text]{min-height:34px;padding:4px 8px}
+#iname{width:9em}#isecs{width:62px!important}.inl small{color:var(--soft)}
+#istop{width:20px;height:20px;margin:0}
+#customs{display:grid;gap:8px}
 .help{font-size:13px;color:var(--soft);margin:0}
-.btns{display:flex;gap:8px;flex-wrap:wrap}
-#hint p{margin:0 0 6px}
-@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}#map{height:62vh;min-height:360px}side{display:contents}#campane{order:-1}#hint,#insp{order:1}}
+#hint{flex:none}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);height:auto}#map{height:58vh}side{display:contents}#campane{order:-1}#hint,#insp{order:1}#insp{overflow:visible}}
 </style>
 <main>
   <div class="pane" id="map">
@@ -94,26 +101,23 @@ side{display:grid;gap:12px;align-content:start}
       <div class="stops" id="stoplist"></div>
     </div>
     <div class="pane card" id="hint">
-      <h2>How to use it</h2>
-      <p class="help">Yellow squares are stops, where the camera parks and the page shows its text and app screen. White dots shape the flight between stops. Tap any point to set its height, where it looks, and the timing. Press Play to watch the flight, then Save when it looks right. I can read saved paths and build the video from them.</p>
+      <p class="help"><b>Tap a point on the map</b> to set its height, where it looks and its timing. Yellow squares are stops, white dots shape the flight. Press Play to watch, then Save.</p>
     </div>
     <div class="pane card" id="insp" hidden>
-      <h2 id="ititle">Point</h2>
+      <div class="ihead"><h2 id="ititle">Point</h2><button id="iview" class="sm">View from here</button><button id="idel" class="sm">Delete</button></div>
       <div class="row"><label for="ih">Height</label><input id="ih" type="range" min="1" max="300" step="0.5"><input id="ihn" type="number" min="1" max="800" step="0.5" aria-label="Height in feet"></div>
-      <div class="row"><label for="istop">Stop here</label><input id="istop" type="checkbox" style="width:22px;height:22px;justify-self:start"><span></span></div>
-      <div id="stopbits" class="card" style="padding:0;gap:10px">
-        <div class="row"><label for="iname">Stop name</label><input id="iname" type="text" placeholder="e.g. First base"><span></span></div>
-        <div class="row"><label for="isecs">Seconds to get here</label><input id="isecs" type="number" min="0.5" max="30" step="0.5"><span></span></div>
-        <div class="row"><label for="iarrive">Arrival</label><select id="iarrive"><option value="smooth">Smooth glide in</option><option value="slide">Quick, slide to a stop</option></select><span></span></div>
-      </div>
-      <div class="row"><label for="ilook">Looks</label><select id="ilook"><option value="blend">Smooth turn between set points</option><option value="ahead">Where it is flying</option><option value="target">At a spot on the field</option><option value="custom">A direction I set</option></select><span></span></div>
-      <div class="row" id="targetbits"><label for="itarget">Spot</label><select id="itarget"></select><span></span></div>
-      <div id="customs" class="card" style="padding:0;gap:10px">
+      <div class="row"><label for="istop">Stop</label>
+        <div class="inl"><input id="istop" type="checkbox" aria-label="Stop here"><span id="stopbits" class="inl">
+          <input id="iname" type="text" placeholder="Stop name" aria-label="Stop name">
+          <input id="isecs" type="number" min="0.5" max="30" step="0.5" aria-label="Seconds to get here" title="Seconds to get here"><small>sec</small>
+          <select id="iarrive" aria-label="Arrival"><option value="smooth">Glide in</option><option value="slide">Slide stop</option></select></span></div><span></span></div>
+      <div class="row"><label for="ilook">Looks</label><div class="inl"><select id="ilook"><option value="blend">Smooth turn</option><option value="ahead">Where it flies</option><option value="target">At a spot</option><option value="custom">Direction I set</option></select>
+        <select id="itarget" aria-label="Spot to look at"></select></div><span></span></div>
+      <div id="customs">
         <div class="row"><label for="iyaw">Turn</label><input id="iyaw" type="range" min="-180" max="180" step="1"><span id="iyawn"></span></div>
         <div class="row"><label for="ipitch">Tilt</label><input id="ipitch" type="range" min="-89" max="30" step="1"><span id="ipitchn"></span></div>
       </div>
       <p class="help" id="lookhelp"></p>
-      <div class="btns"><button id="iview">See the view from here</button><button id="idel">Delete point</button></div>
     </div>
   </side>
 </main>
@@ -476,7 +480,10 @@ function sizeAll(){
   const mw=mapWrap.clientWidth, mh=mapWrap.clientHeight;
   rMap.setPixelRatio(dpr()); rMap.setSize(mw,mh,false); rMap.domElement.style.width=mw+'px'; rMap.domElement.style.height=mh+'px';
   ov.width=mw*dpr(); ov.height=mh*dpr(); ov.style.width=mw+'px'; ov.style.height=mh+'px';
-  const cw=camWrap.clientWidth, ch=Math.round(cw*9/16);
+  // camera view keeps 16:9 but never takes more than ~40% of the screen height, so every control stays in view
+  document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight+'px');
+  const wide=innerWidth>900; let cw=camWrap.clientWidth, ch=Math.round(cw*9/16);
+  if(wide){ const maxH=Math.round(innerHeight*(innerHeight<760?0.34:0.40)); if(ch>maxH){ ch=maxH; cw=Math.round(ch*16/9); } }
   camWrap.style.height=ch+'px';
   rCam.setPixelRatio(dpr()); rCam.setSize(cw,ch,false); rCam.domElement.style.width=cw+'px'; rCam.domElement.style.height=ch+'px';
   pcam.aspect=cw/ch; pcam.updateProjectionMatrix();
@@ -545,7 +552,7 @@ function renderInspector(){
   $('iname').value=p.name||''; $('stopbits').hidden=!p.stop;
   $('isecs').value=String(p.secs||4); $('iarrive').value=p.arrive||'smooth';
   $('ilook').value=p.look||'blend';
-  $('itarget').value=p.target||'home'; $('targetbits').hidden=p.look!=='target';
+  $('itarget').value=p.target||'home'; $('itarget').hidden=p.look!=='target';
   $('customs').hidden=p.look!=='custom';
   $('iyaw').value=String(p.yaw||0); $('iyawn').textContent=Math.round(p.yaw||0)+'°';
   $('ipitch').value=String(p.pitch||0); $('ipitchn').textContent=Math.round(p.pitch||0)+'°';
@@ -692,7 +699,7 @@ $('copy').addEventListener('click',async()=>{ try{ await navigator.clipboard.wri
   $('pname').value=pathName;
   TARGETS && ($('itarget').innerHTML=Object.entries(TARGETS).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join(''));
   setMode('move'); buildLegs(); renderStops(); renderInspector();
-  new ResizeObserver(sizeAll).observe(mapWrap); new ResizeObserver(sizeAll).observe(camWrap);
+  new ResizeObserver(sizeAll).observe(mapWrap); addEventListener('resize',sizeAll);
   sizeAll(); fitView(false); tNow=0; draw();
   setSaved(false, draft ? 'Draft restored from this device' : 'Not saved yet');
   if(window.claude && claude.use){ claude.use('db').then(d=>{ db=d; if(db){ refreshList(); } }).catch(()=>{}); }
