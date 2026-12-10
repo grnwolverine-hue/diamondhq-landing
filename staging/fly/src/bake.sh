@@ -12,9 +12,9 @@ done <<'L'
 leg1 c1e.mp4 3.0
 legdeck odb-trim.mp4 1.6
 legod c7b-ondeck.mp4 1.0
-leg3 c3b-trim.mp4 1.4
+leg3 c3k-trim.mp4 1.4
 leg4 c4d-stop.mp4 1.5
 leg5 c5a.mp4 1.6
-legh3 c3b-revflip.mp4 2.4
+legh3 c3k-revflip.mp4 2.4
 legh2 c2e-revflip.mp4 2.4
 L
