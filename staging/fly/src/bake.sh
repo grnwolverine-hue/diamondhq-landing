@@ -10,7 +10,7 @@ while read stem src rate; do
   echo "$stem $(ffprobe -v error -show_entries format=duration -of csv=p=0 $OUT/$stem.mp4)s $(du -h $OUT/$stem.mp4 | cut -f1) / $(du -h $OUT/$stem-m.mp4 | cut -f1)"
 done <<'L'
 leg1 c1e.mp4 3.0
-legdeck odb-trim.mp4 1.6
+legdeck od-a.mp4 1.6
 legod c7b-ondeck.mp4 1.0
 leg3 c3k-trim.mp4 1.4
 leg4 c4d-stop.mp4 1.5
