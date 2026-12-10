@@ -189,8 +189,11 @@ const poleMat = new THREE.MeshLambertMaterial({color:0xf2c200});
   const f=new THREE.Mesh(new THREE.BoxGeometry(0.1,12,1.5),poleMat); f.position.set(p.x,16,p.y); f.rotation.y=Math.atan2(p.x,p.y)+Math.PI/2; scene.add(f); });
 // light towers
 const towerMat = new THREE.MeshLambertMaterial({color:0x9aa0a6}), lampMat=new THREE.MeshBasicMaterial({color:0xfffbe6});
-[[-0.95,1.0],[-0.55,1.06],[-0.18,1.08],[0.18,1.08],[0.55,1.06],[0.95,1.0],[-1.5,0.5],[1.5,0.5]].forEach(([ph,k])=>{
-  const r=(ph>1.2||ph<-1.2)?70:fenceR(Math.max(-0.9,Math.min(0.9,ph)))*k+25; const p=new THREE.Vector2(Math.sin(ph),-Math.cos(ph)).multiplyScalar(r);
+// towers: two at about 250 ft down each side fence (just outside it), the rest around the outfield and near home
+const towerAt=[ ...[[d1,F1],[d3,F3]].map(([dv,fv])=>dv.clone().multiplyScalar(250).add(fv.clone().multiplyScalar(FOUL_GAP+8))),
+  ...[-0.55,-0.18,0.18,0.55].map(ph=>new THREE.Vector2(Math.sin(ph),-Math.cos(ph)).multiplyScalar(fenceR(ph)*1.07+25)),
+  ...[-1.5,1.5].map(ph=>new THREE.Vector2(Math.sin(ph),-Math.cos(ph)).multiplyScalar(70)) ];
+towerAt.forEach(p=>{
   const m=new THREE.Mesh(new THREE.CylinderGeometry(0.8,1.2,80,8),towerMat); m.position.set(p.x,40,p.y); scene.add(m);
   const l=new THREE.Mesh(new THREE.BoxGeometry(8,4,1),lampMat); l.position.set(p.x,80,p.y); l.lookAt(0,0,-120); scene.add(l); });
 // trees: simple cones in a band beyond the fence
