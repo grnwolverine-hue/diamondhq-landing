@@ -96,7 +96,7 @@ const PH=17/24, plateC=-17/24;                      // plate half-width, plate c
 rectStroke(PH+0.5, plateC-3.5, PH+3.5, plateC+3.5);
 rectStroke(-PH-3.5, plateC-3.5, -PH-0.5, plateC+3.5);
 // catcher's box
-{const bx=PH+3.5, bz=plateC+3.5; g.fillRect(tx(-bx),tz(bz),CHALK*PX,10*PX); g.fillRect(tx(bx)-CHALK*PX,tz(bz),CHALK*PX,10*PX); g.fillRect(tx(-bx),tz(bz+10)-CHALK*PX,2*bx*PX,CHALK*PX);}
+// (no catcher's box lines)
 // circles
 function ring(cx,cz,r,w=CHALK*2){ g.lineWidth=w*PX; g.strokeStyle=CH; g.beginPath(); g.arc(tx(cx),tz(cz),r*PX,0,Math.PI*2); g.stroke(); }
 ring(0,-PITCH,8);                                  // pitching circle
@@ -149,6 +149,36 @@ function link(a,b,h){ const len=a.distanceTo(b); const m=new THREE.Mesh(new THRE
  const w1=c1b.clone().add(d1.clone().multiplyScalar(20)), w3=c3b.clone().add(d3.clone().multiplyScalar(20));
  link(c1b,w1,12); link(c3b,w3,12);                   // 45 degree wings
  link(w1,side1a,6); link(w3,side3a,6);}             // side fences out to the poles
+// dugouts: recessed behind each side fence, chain-link walls, metal roof sloping away from the field
+const roofMat = new THREE.MeshLambertMaterial({color:0x8d949b, side:THREE.DoubleSide});
+const slabMat = new THREE.MeshLambertMaterial({color:0x8a8580});
+const benchMat = new THREE.MeshLambertMaterial({color:0x6b4a2e});
+function dugout(corner, along, out){ // corner: where the backstop meets the side fence; along: down the side fence; out: away from the field
+  const L=30, D=7, start=26, HF=8, HB=6.5;
+  const a=corner.clone().add(along.clone().multiplyScalar(start)), b=a.clone().add(along.clone().multiplyScalar(L));
+  const a2=a.clone().add(out.clone().multiplyScalar(D)), b2=b.clone().add(out.clone().multiplyScalar(D));
+  link(a,b,HF-0.5); link(a2,b2,HB-0.5); link(a,a2,HB); link(b,b2,HB);
+  // floor slab
+  const mid=a.clone().add(b2).multiplyScalar(0.5), ang=-Math.atan2(along.y,along.x);
+  const slab=new THREE.Mesh(new THREE.BoxGeometry(L,0.2,D),slabMat); slab.position.set(mid.x,0.1,mid.y); slab.rotation.y=ang; scene.add(slab);
+  // bench along the back wall
+  const bc=a.clone().add(b).multiplyScalar(0.5).add(out.clone().multiplyScalar(D-1.2));
+  const bench=new THREE.Mesh(new THREE.BoxGeometry(L-4,0.25,1.2),benchMat); bench.position.set(bc.x,1.5,bc.y); bench.rotation.y=ang; scene.add(bench);
+  // roof: corrugated metal, high at the field side, low at the back, small overhang both ways
+  const ov=0.8, fa=a.clone().sub(out.clone().multiplyScalar(ov)), fb=b.clone().sub(out.clone().multiplyScalar(ov));
+  const ba=a2.clone().add(out.clone().multiplyScalar(ov)), bb=b2.clone().add(out.clone().multiplyScalar(ov));
+  const slope=(HF-HB)/D, hf=HF+ov*slope, hb=HB-ov*slope, N=24;
+  for(let i=0;i<N;i++){ const t0=i/N, t1=(i+1)/N, lift=(i%2)*0.12;
+    const p=(u,v,h)=>{ const q=u.clone().lerp(v,0); return q; };
+    const A0=fa.clone().lerp(fb,t0), A1=fa.clone().lerp(fb,t1), B0=ba.clone().lerp(bb,t0), B1=ba.clone().lerp(bb,t1);
+    const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute([
+      A0.x,hf+lift,A0.y, A1.x,hf+lift,A1.y, B1.x,hb+lift,B1.y,  A0.x,hf+lift,A0.y, B1.x,hb+lift,B1.y, B0.x,hb+lift,B0.y],3));
+    geo.computeVertexNormals(); scene.add(new THREE.Mesh(geo,roofMat)); }
+  // posts at the front corners
+  [a,b,a2,b2].forEach((p,i)=>{ const h=i<2?HF:HB; const m=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,h,8),roofMat); m.position.set(p.x,h/2,p.y); scene.add(m); });
+}
+{const k=FOUL_GAP*Math.SQRT2, BZ=25; const f1=new THREE.Vector2(1,1).normalize(), f3=new THREE.Vector2(-1,1).normalize();
+ dugout(new THREE.Vector2(k-BZ,BZ), d1, f1); dugout(new THREE.Vector2(BZ-k,BZ), d3, f3);}
 // foul poles: yellow, 25 ft, standing at the line / fence corner on the fair edge of the line
 const poleMat = new THREE.MeshLambertMaterial({color:0xf2c200});
 [POLE1,POLE3].forEach(p=>{ const m=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,25,12),poleMat); m.position.set(p.x,12.5,p.y); scene.add(m);
