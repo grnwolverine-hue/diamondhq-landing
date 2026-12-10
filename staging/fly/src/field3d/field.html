@@ -58,7 +58,7 @@ g.beginPath(); g.moveTo(tx(0),tz(8));
 g.closePath(); g.fill();
 // dirt around home and the foul-territory dirt near home
 g.beginPath(); g.arc(tx(0),tz(0),28*PX,0,Math.PI*2); g.fill();
-{const A=[[-48,-30],[-49,8],[-24,24],[24,24],[49,8],[48,-30],[0,10]]; g.beginPath(); A.forEach(([x,z],i)=>i?g.lineTo(tx(x),tz(z)):g.moveTo(tx(x),tz(z))); g.closePath(); g.fill();}
+{const A=[[-48,-30],[-49,6],[-17,24],[17,24],[49,6],[48,-30],[0,10]]; g.beginPath(); A.forEach(([x,z],i)=>i?g.lineTo(tx(x),tz(z)):g.moveTo(tx(x),tz(z))); g.closePath(); g.fill();}
 // warning track: ring inside fence
 g.save(); g.beginPath();
 for(let i=0;i<=200;i++){const p=fencePt(-Math.PI/4-0.25+ (Math.PI/2+0.5)*i/200); i?g.lineTo(tx(p.x),tz(p.y)):g.moveTo(tx(p.x),tz(p.y));}
@@ -73,8 +73,9 @@ function chalkLine(a,b,fairNormal,w=CHALK){ // a,b Vector2 on the true line
 }
 const n1 = new THREE.Vector2(-1,-1).normalize();  // fair side of the 1B line
 const n3 = new THREE.Vector2(1,-1).normalize();   // fair side of the 3B line
-chalkLine(new THREE.Vector2(0,0), POLE1, n1);
-chalkLine(new THREE.Vector2(0,0), POLE3, n3);
+const LINE_START=6.0; // foul lines begin outside the batter's boxes
+chalkLine(d1.clone().multiplyScalar(LINE_START), POLE1, n1);
+chalkLine(d3.clone().multiplyScalar(LINE_START), POLE3, n3);
 // running lane: 3 ft outside the 1B line, second half of the line
 {const a=d1.clone().multiplyScalar(BASE/2), b=P1.clone(); const o=n1.clone().multiplyScalar(-3);
  chalkLine(a.clone().add(o), b.clone().add(o), n1);
@@ -86,15 +87,17 @@ const PH=17/24, plateC=-17/24;                      // plate half-width, plate c
 rectStroke(PH+0.5, plateC-3.5, PH+3.5, plateC+3.5);
 rectStroke(-PH-3.5, plateC-3.5, -PH-0.5, plateC+3.5);
 // catcher's box
-rectStroke(-5, 1, 5, 11);
+{const bx=PH+3.5, bz=plateC+3.5; g.fillRect(tx(-bx),tz(bz),CHALK*PX,10*PX); g.fillRect(tx(bx)-CHALK*PX,tz(bz),CHALK*PX,10*PX); g.fillRect(tx(-bx),tz(bz+10)-CHALK*PX,2*bx*PX,CHALK*PX);}
 // circles
 function ring(cx,cz,r,w=CHALK*2){ g.lineWidth=w*PX; g.strokeStyle=CH; g.beginPath(); g.arc(tx(cx),tz(cz),r*PX,0,Math.PI*2); g.stroke(); }
 ring(0,-PITCH,8);                                  // pitching circle
 const ODC3 = new THREE.Vector2(-34,-4), ODC1 = new THREE.Vector2(34,-4);
 ring(ODC3.x,ODC3.y,ODC_R,0.5); ring(ODC1.x,ODC1.y,ODC_R,0.5);
 // coach boxes
-rectStroke(P1.x+12, P1.y-10, P1.x+16, P1.y+10);
-rectStroke(P3.x-16, P3.y-10, P3.x-12, P3.y+10);
+function coachBox(P,dir,foul,fair){ const o=foul.clone().multiplyScalar(12); const a=P.clone().add(o), b=P.clone().sub(dir.clone().multiplyScalar(15)).add(o);
+  chalkLine(a,b,fair.clone().multiplyScalar(-1)); const e=foul.clone().multiplyScalar(4);
+  chalkLine(a,a.clone().add(e),dir.clone().multiplyScalar(-1)); chalkLine(b,b.clone().add(e),dir); }
+coachBox(P1,d1,n1.clone().multiplyScalar(-1),n1); coachBox(P3,d3,n3.clone().multiplyScalar(-1),n3);
 const tex = new THREE.CanvasTexture(cv); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8;
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(X1-X0, Z1-Z0), new THREE.MeshLambertMaterial({map:tex}));
 ground.rotation.x=-Math.PI/2; ground.position.set((X0+X1)/2,0,(Z0+Z1)/2); scene.add(ground);
@@ -108,11 +111,13 @@ function bag(center, rotY){ const m=new THREE.Mesh(new THREE.BoxGeometry(BAG,0.2
 const c1 = P1.clone().sub(d1.clone().multiplyScalar(BAG/2)).add(n1.clone().multiplyScalar(BAG/2));
 const c3 = P3.clone().sub(d3.clone().multiplyScalar(BAG/2)).add(n3.clone().multiplyScalar(BAG/2));
 bag(c1, Math.PI/4); bag(c3, Math.PI/4); bag(P2, Math.PI/4);
+{const orange=new THREE.MeshLambertMaterial({color:0xff6a00}); const co=c1.clone().sub(n1.clone().multiplyScalar(BAG));
+ const m=new THREE.Mesh(new THREE.BoxGeometry(BAG,0.25,BAG),orange); m.position.set(co.x,0.125,co.y); m.rotation.y=Math.PI/4; scene.add(m);}
 // home plate, point at the origin toward the catcher
 {const s=new THREE.Shape(); const hw=17/24;
  s.moveTo(0,0); s.lineTo(hw,8.5/12); s.lineTo(hw,17/12); s.lineTo(-hw,17/12); s.lineTo(-hw,8.5/12); s.closePath();
  const m=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:0.08,bevelEnabled:false}),white);
- m.rotation.x=Math.PI/2; m.position.y=0.08; scene.add(m);}
+ m.rotation.x=-Math.PI/2; m.position.y=0; scene.add(m);}
 // pitcher's plate 24 x 6 in
 {const m=new THREE.Mesh(new THREE.BoxGeometry(2,0.1,0.5),white); m.position.set(0,0.05,-PITCH-0.25); scene.add(m);}
 
@@ -130,9 +135,11 @@ wall(POLE1, side1a, 6); wall(POLE3, side3a, 6);
 const linkMat = new THREE.MeshLambertMaterial({color:0x2a2f33, side:THREE.DoubleSide, transparent:true, opacity:0.35, depthWrite:false});
 function link(a,b,h){ const len=a.distanceTo(b); const m=new THREE.Mesh(new THREE.PlaneGeometry(len,h),linkMat);
   m.position.set((a.x+b.x)/2,h/2,(a.y+b.y)/2); m.rotation.y=-Math.atan2(b.y-a.y,b.x-a.x); scene.add(m); }
-{const pts=[side3b]; for(let i=0;i<=20;i++){const a=-Math.PI*0.42+Math.PI*0.84*i/20; pts.push(new THREE.Vector2(Math.sin(a)*25, Math.cos(a)*25));} pts.push(side1b);
- for(let i=1;i<pts.length;i++) link(pts[i-1],pts[i], i>1&&i<pts.length-1?16:6);}
-link(side1a, side1b, 6); link(side3a, side3b, 6);
+{const BZ=25; const k=FOUL_GAP*Math.SQRT2; const c1b=new THREE.Vector2(k-BZ,BZ), c3b=new THREE.Vector2(BZ-k,BZ);
+ link(c3b,c1b,16);                                   // straight backstop behind home
+ const w1=c1b.clone().add(d1.clone().multiplyScalar(20)), w3=c3b.clone().add(d3.clone().multiplyScalar(20));
+ link(c1b,w1,12); link(c3b,w3,12);                   // 45 degree wings
+ link(w1,side1a,6); link(w3,side3a,6);}             // side fences out to the poles
 // foul poles: yellow, 25 ft, standing at the line / fence corner on the fair edge of the line
 const poleMat = new THREE.MeshLambertMaterial({color:0xf2c200});
 [POLE1,POLE3].forEach(p=>{ const m=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,25,12),poleMat); m.position.set(p.x,12.5,p.y); scene.add(m);
