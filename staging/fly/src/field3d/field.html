@@ -100,7 +100,11 @@ rectStroke(-PH-3.5, plateC-3.5, -PH-0.5, plateC+3.5);
 // circles
 function ring(cx,cz,r,w=CHALK*2){ g.lineWidth=w*PX; g.strokeStyle=CH; g.beginPath(); g.arc(tx(cx),tz(cz),r*PX,0,Math.PI*2); g.stroke(); }
 ring(0,-PITCH,8);                                  // pitching circle
-const ODC3 = new THREE.Vector2(-34,-4), ODC1 = new THREE.Vector2(34,-4);
+// on-deck circles: halfway between the backstop corner and the dugout, 5 ft in from the side fence
+const BS_K=FOUL_GAP*Math.SQRT2, BS_Z=25, DUG_START=26;
+const F1=new THREE.Vector2(1,1).normalize(), F3=new THREE.Vector2(-1,1).normalize();
+const ODC1 = new THREE.Vector2(BS_K-BS_Z,BS_Z).add(d1.clone().multiplyScalar(DUG_START/2)).sub(F1.clone().multiplyScalar(5));
+const ODC3 = new THREE.Vector2(BS_Z-BS_K,BS_Z).add(d3.clone().multiplyScalar(DUG_START/2)).sub(F3.clone().multiplyScalar(5));
 ring(ODC3.x,ODC3.y,ODC_R,0.5); ring(ODC1.x,ODC1.y,ODC_R,0.5);
 // coach boxes
 function coachBox(P,dir,foul,fair){ const o=foul.clone().multiplyScalar(12); const a=P.clone().add(o), b=P.clone().sub(dir.clone().multiplyScalar(15)).add(o);
@@ -207,7 +211,7 @@ const at2=(v,y=0)=>V(v.x,y,v.y);
 const ahead1=d1.clone(), foul1=n1.clone().multiplyScalar(-1), ahead3=d3.clone(), foul3=n3.clone().multiplyScalar(-1);
 const STOPS = {
   hero:   {p:V(0,80,150),  t:V(0,0,-110)},
-  ondeck: {p:at2(ODC3.clone().add(new THREE.Vector2(-9,9)),6), t:V(25,0,-45)},
+  ondeck: (()=>{ const dir=new THREE.Vector2(20,-35).sub(ODC3).normalize(); return {p:at2(ODC3.clone().sub(dir.clone().multiplyScalar(20)),17), t:at2(ODC3.clone().add(dir.clone().multiplyScalar(30)),0)}; })(),
   box:    {p:V(0,4.5,12), t:V(0,1.5,-60)},
   first:  {p:at2(P1.clone().sub(ahead1.clone().multiplyScalar(16)).add(foul1.clone().multiplyScalar(5)),6), t:at2(P1.clone().add(ahead1.clone().multiplyScalar(140)),0)},
   second: {p:V(3,4,P2.y+7), t:V(0,0,P2.y-4)},
@@ -217,8 +221,8 @@ const STOPS = {
 // legs: waypoints for position, end targets interpolated
 const LEGS = [
   {name:'Arrival',  from:{p:V(0,260,620),t:V(0,0,-60)}, to:STOPS.hero, via:[V(0,170,380)], dur:4},
-  {name:'On deck',  from:STOPS.hero, to:STOPS.ondeck, via:[V(-30,40,80)], dur:4},
-  {name:"Batter's box", from:STOPS.ondeck, to:STOPS.box, via:[V(-18,5,14)], dur:3},
+  {name:'On deck',  from:STOPS.hero, to:STOPS.ondeck, via:[V(-20,45,60), V(-24,14,14)], dur:4},
+  {name:"Batter's box", from:STOPS.ondeck, to:STOPS.box, via:[V(-12,6,16)], dur:3},
   {name:'First base', from:STOPS.box, to:STOPS.first, via:[V(10,6,-10), V(22,6,-26)], dur:4},
   {name:'Second base', from:STOPS.first, to:STOPS.second, via:[at2(P1.clone().add(new THREE.Vector2(-6,-10)),6), V(24,6,-78)], dur:4},
   {name:'Third base', from:STOPS.second, to:STOPS.third, via:[V(-14,6,-86), V(-34,5,-66)], dur:4},
