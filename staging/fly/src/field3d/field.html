@@ -209,39 +209,70 @@ scene.add(trees);
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const at2=(v,y=0)=>V(v.x,y,v.y);
 const ahead1=d1.clone(), foul1=n1.clone().multiplyScalar(-1), ahead3=d3.clone(), foul3=n3.clone().multiplyScalar(-1);
+const toward=(a,b)=>b.clone().sub(a).normalize();
+const PLATE=V(0,5,9);                     // just over home plate
+const MOUND=V(0,0,-25);
 const STOPS = {
   hero:   {p:V(0,80,150),  t:V(0,0,-110)},
-  ondeck: (()=>{ const dir=new THREE.Vector2(20,-35).sub(ODC3).normalize(); return {p:at2(ODC3.clone().sub(dir.clone().multiplyScalar(20)),17), t:at2(ODC3.clone().add(dir.clone().multiplyScalar(30)),0)}; })(),
+  // close over the on-deck circle, just above the backstop wing, circle filling the lower frame
+  ondeck: (()=>{ const dir=new THREE.Vector2(20,-35).sub(ODC3).normalize(); return {p:at2(ODC3.clone().sub(dir.clone().multiplyScalar(10)),13), t:at2(ODC3.clone().add(dir.clone().multiplyScalar(9)),0)}; })(),
   box:    {p:V(0,4.5,12), t:V(0,1.5,-60)},
   first:  {p:at2(P1.clone().sub(ahead1.clone().multiplyScalar(16)).add(foul1.clone().multiplyScalar(5)),6), t:at2(P1.clone().add(ahead1.clone().multiplyScalar(140)),0)},
-  second: {p:V(3,4,P2.y+7), t:V(0,0,P2.y-4)},
-  third:  {p:at2(P3.clone().sub(ahead3.clone().multiplyScalar(9)).add(foul3.clone().multiplyScalar(2)),3.5), t:at2(P3.clone().add(ahead3.clone().multiplyScalar(120)),0)},
+  // at second, arriving from the first-base side: bag in the foreground, third base beyond
+  second: {p:at2(P2.clone().add(toward(P3,P2).multiplyScalar(12)),4), t:at2(P3,0)},
+  // slid to a stop on the outfield side of third, low, facing home
+  third:  {p:at2(P3.clone().add(d3.clone().multiplyScalar(7)).add(n3.clone().multiplyScalar(0.8)),2.8), t:V(0,0,0)},
   home:   {p:V(0,95,175),  t:V(0,0,-100)},
 };
-// legs: waypoints for position, end targets interpolated
+// runner's arc from first to second: round the bag, bulge toward the outfield, come in to second
+const midFS=P1.clone().add(P2).multiplyScalar(0.5), outFS=new THREE.Vector2(1,-1).normalize();
+// legs: position waypoints; turn = [start,end] fraction of the move where the camera turns
 const LEGS = [
   {name:'Arrival',  from:{p:V(0,260,620),t:V(0,0,-60)}, to:STOPS.hero, via:[V(0,170,380)], dur:4},
-  {name:'On deck',  from:STOPS.hero, to:STOPS.ondeck, via:[V(-20,45,60), V(-24,14,14)], dur:4},
-  {name:"Batter's box", from:STOPS.ondeck, to:STOPS.box, via:[V(-12,6,16)], dur:3},
+  {name:'On deck',  from:STOPS.hero, to:STOPS.ondeck, via:[V(-20,45,60), V(-30,20,24)], dur:4},
+  {name:"Batter's box", from:STOPS.ondeck, to:STOPS.box, via:[V(-20,12,17)], dur:3},
   {name:'First base', from:STOPS.box, to:STOPS.first, via:[V(10,6,-10), V(22,6,-26)], dur:4},
-  {name:'Second base', from:STOPS.first, to:STOPS.second, via:[at2(P1.clone().add(new THREE.Vector2(-6,-10)),6), V(24,6,-78)], dur:4},
-  {name:'Third base', from:STOPS.second, to:STOPS.third, via:[V(-14,6,-86), V(-34,5,-66)], dur:4},
-  {name:'Heading home', from:STOPS.third, to:{p:V(0,5,14),t:V(0,1,-60)}, via:[V(-30,5,-26), V(-12,5,-4)], dur:4},
-  {name:'Home', from:{p:V(0,5,14),t:V(0,1,-60)}, to:STOPS.home, via:[V(0,30,60)], dur:4},
+  {name:'Second base', from:STOPS.first, to:STOPS.second,
+     via:[at2(P1.clone().add(d1.clone().multiplyScalar(5)).add(foul1.clone().multiplyScalar(1.5)),5.5),
+          at2(midFS.clone().add(outFS.clone().multiplyScalar(5)).add(toward(P1,P2).multiplyScalar(-10)),5),
+          at2(midFS.clone().add(outFS.clone().multiplyScalar(7)),4.8),
+          at2(midFS.clone().add(outFS.clone().multiplyScalar(8.5)).add(toward(P1,P2).multiplyScalar(14)),4.6)], dur:4.5, turn:[0.15,0.9]},
+  {name:'Third base', from:STOPS.second, to:STOPS.third,
+     via:[at2(P2.clone().add(toward(P2,P3).multiplyScalar(30)),3.8), at2(P3.clone().add(toward(P3,P2).multiplyScalar(4)),2.9)], dur:3.5, turn:[0.55,1], posEase:'slide'},
+  {name:'Heading home', from:STOPS.third, to:{p:PLATE, t:MOUND},
+     via:[at2(d3.clone().multiplyScalar(40),3.4), at2(d3.clone().multiplyScalar(12),3.8)], dur:4, turn:[0.72,1], look:{t:V(25,1.5,25)}},
+  {name:'Home', from:{p:PLATE,t:MOUND}, to:STOPS.home, via:[V(0,20,11), V(0,42,55)], dur:4.5},
 ];
 LEGS.forEach(L=>{ L.curve=new THREE.CatmullRomCurve3([L.from.p,...L.via,L.to.p],false,'centripetal'); });
 const HOLD=0.7; const TOTAL=LEGS.reduce((s,L)=>s+L.dur+HOLD,0);
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const easeSlide=t=>1-Math.pow(1-t,2.4);               // fast in, skids to a stop
 const cam = new THREE.PerspectiveCamera(55, W/H, 0.3, 6000);
-window.TOTAL=TOTAL; window.LEGNAMES=LEGS.map(L=>L.name);
+window.TOTAL=TOTAL; window.LEGNAMES=LEGS.map(L=>L.name); window.LEGDURS=LEGS.map(L=>L.dur); window.HOLD=HOLD;
+// orientation by yaw/pitch so turns sweep smoothly (and spins go the short way round)
+const yp=(p,t)=>{ const d=t.clone().sub(p).normalize(); return [Math.atan2(d.x,d.z), Math.asin(Math.max(-1,Math.min(1,d.y)))]; };
 window.renderAt = sec => {
   let s=sec, i=0;
   while(i<LEGS.length-1 && s>LEGS[i].dur+HOLD){ s-=LEGS[i].dur+HOLD; i++; }
-  const L=LEGS[i]; const u=ease(Math.min(1,s/L.dur));
-  cam.position.copy(L.curve.getPoint(u));
-  cam.lookAt(L.from.t.clone().lerp(L.to.t,u));
+  const L=LEGS[i]; const r=Math.min(1,s/L.dur);
+  const u=L.posEase==='slide'?easeSlide(r):ease(r);
+  const p=L.curve.getPoint(u); cam.position.copy(p);
+  const [t0,t1]=L.turn||[0,1]; const w=ease(Math.max(0,Math.min(1,(r-t0)/(t1-t0))));
+  // start look: either the leg's own travel look (fixed direction) or the previous stop's look
+  const lookFrom = L.look ? L.look.t.clone().sub(L.from.p) : L.from.t.clone().sub(L.from.p);
+  const lookTo = L.to.t.clone().sub(L.to.p);
+  const [y0,p0]=yp(V(0,0,0),lookFrom), [y1,p1]=yp(V(0,0,0),lookTo);
+  let dy=y1-y0; while(dy>Math.PI) dy-=2*Math.PI; while(dy<-Math.PI) dy+=2*Math.PI;
+  // 'Heading home' starts by turning from the third-base stop toward the plate
+  let yaw=y0+dy*w, pitch=p0+(p1-p0)*w;
+  if(L.look){ const [ys,ps]=yp(V(0,0,0),L.from.t.clone().sub(L.from.p)); const w0=ease(Math.min(1,r/0.25));
+    let d0=y0-ys; while(d0>Math.PI) d0-=2*Math.PI; while(d0<-Math.PI) d0+=2*Math.PI;
+    if(r<0.25){ yaw=ys+d0*w0; pitch=ps+(p0-ps)*w0; } }
+  const dir=V(Math.sin(yaw)*Math.cos(pitch), Math.sin(pitch), Math.cos(yaw)*Math.cos(pitch));
+  cam.lookAt(p.clone().add(dir));
   renderer.render(scene,cam); return L.name;
 };
+window.__camPos=()=>[cam.position.x,cam.position.y,cam.position.z];
 window.renderPlan = () => {
   const o=new THREE.OrthographicCamera(-330*W/H*0.62,330*W/H*0.62,200,-200,1,2000);
   o.position.set(0,800,-120); o.lookAt(0,0,-120); o.up.set(0,0,-1); o.lookAt(0,0,-120);

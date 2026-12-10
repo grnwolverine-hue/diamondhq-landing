@@ -20,7 +20,7 @@ if (mode === 'stills') {
   const total = await page.evaluate(() => window.TOTAL);
   const names = await page.evaluate(() => window.LEGNAMES);
   // stop frames: end of each leg's hold
-  const durs = [4, 4, 3, 4, 4, 4, 4, 4], HOLD = 0.7; let t = 0;
+  const durs = await page.evaluate(() => window.LEGDURS), HOLD = 0.7; let t = 0;
   for (let i = 0; i < durs.length; i++) { t += durs[i] + HOLD; await page.evaluate(s => window.renderAt(s), t - 0.05); await grab(`out/stop${i}.jpg`); }
   console.log('total', total, names);
 } else {
