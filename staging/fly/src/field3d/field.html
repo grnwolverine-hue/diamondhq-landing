@@ -59,11 +59,15 @@ g.closePath(); g.fill();
 // dirt around home and the foul-territory dirt near home
 g.beginPath(); g.arc(tx(0),tz(0),28*PX,0,Math.PI*2); g.fill();
 {const A=[[-48,-30],[-49,6],[-17,24],[17,24],[49,6],[48,-30],[0,10]]; g.beginPath(); A.forEach(([x,z],i)=>i?g.lineTo(tx(x),tz(z)):g.moveTo(tx(x),tz(z))); g.closePath(); g.fill();}
-// warning track: ring inside fence
-g.save(); g.beginPath();
-for(let i=0;i<=200;i++){const p=fencePt(-Math.PI/4-0.25+ (Math.PI/2+0.5)*i/200); i?g.lineTo(tx(p.x),tz(p.y)):g.moveTo(tx(p.x),tz(p.y));}
-for(let i=200;i>=0;i--){const ph=-Math.PI/4-0.25+(Math.PI/2+0.5)*i/200; const p=new THREE.Vector2(Math.sin(ph),-Math.cos(ph)).multiplyScalar(fenceR(ph)-15); g.lineTo(tx(p.x),tz(p.y));}
-g.closePath(); g.fill(); g.restore();
+// warning track: 15 ft of dirt inside every fence, pole to pole and down the side fences to the backstop
+const TRACK=15;
+const fenceOutline = (()=>{ const pts=[]; for(let i=0;i<=160;i++) pts.push(fencePt(-Math.PI/4+(Math.PI/2)*i/160));
+  const f1=new THREE.Vector2(1,1).normalize(), f3=new THREE.Vector2(-1,1).normalize(), k=FOUL_GAP*Math.SQRT2, BZ=25;
+  const s1=POLE1.clone().add(f1.clone().multiplyScalar(FOUL_GAP)), s3=POLE3.clone().add(f3.clone().multiplyScalar(FOUL_GAP));
+  const c1b=new THREE.Vector2(k-BZ,BZ), c3b=new THREE.Vector2(BZ-k,BZ);
+  pts.push(s1, c1b, c3b, s3); return pts; })();
+g.save(); g.beginPath(); fenceOutline.forEach((p,i)=>i?g.lineTo(tx(p.x),tz(p.y)):g.moveTo(tx(p.x),tz(p.y))); g.closePath();
+g.clip(); g.lineWidth=TRACK*2*PX; g.lineJoin='miter'; g.strokeStyle=DIRT; g.stroke(); g.restore();
 // chalk: foul lines, outer edge on the true line, painted on the fair side
 g.fillStyle=CH;
 function chalkLine(a,b,fairNormal,w=CHALK){ // a,b Vector2 on the true line
