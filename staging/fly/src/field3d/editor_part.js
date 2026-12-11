@@ -55,7 +55,16 @@ function buildLegs(){
       if(ctrl.length===2) ctrl.splice(1,0,ctrl[0].clone().lerp(ctrl[1],0.5));
       const curve=new THREE.CatmullRomCurve3(ctrl,false,'centripetal');
       const dur=Math.max(0.5, +points[i].secs || 4);
-      legs.push({a, b:i, curve, n:ctrl.length, dur, start:total, slide:points[i].arrive==='slide', padded:points.slice(a,i+1).length===2});
+      const padded=points.slice(a,i+1).length===2;
+      // pace table: time spent on each bit of path = distance / pace, pace blended between the points
+      const paces=points.slice(a,i+1).map(p=>Math.max(0.25,Math.min(3,+p.pace||1)));
+      if(padded) paces.splice(1,0,(paces[0]+paces[1])/2);
+      const N=240, tt=[0], tau=[0]; let prev=curve.getPoint(0), acc=0;
+      for(let k=1;k<=N;k++){ const t=k/N, q=curve.getPoint(t); const seg=q.distanceTo(prev); prev=q;
+        const f=t*(paces.length-1), j=Math.min(paces.length-2,Math.floor(f)), w=f-j; const pc=paces[j]+(paces[j+1]-paces[j])*w;
+        acc+=seg/pc; tt.push(t); tau.push(acc); }
+      for(let k=0;k<=N;k++) tau[k]/=acc||1;
+      legs.push({a, b:i, curve, n:ctrl.length, dur, start:total, slide:points[i].arrive==='slide', padded, tt, tau});
       total+=dur+HOLD; a=i;
     }
   }
@@ -78,7 +87,8 @@ function stateAt(sec){
   for(const l of legs){ if(sec>=l.start) L=l; }
   const r=Math.min(1,Math.max(0,(sec-L.start)/L.dur));
   const u=L.slide?easeSlide(r):easeIO(r);
-  const t=L.curve.getUtoTmapping(u);
+  let lo=0, hi=L.tau.length-1; while(hi-lo>1){ const m=(lo+hi)>>1; if(L.tau[m]<=u) lo=m; else hi=m; }
+  const t=L.tt[lo]+(L.tt[hi]-L.tt[lo])*((u-L.tau[lo])/((L.tau[hi]-L.tau[lo])||1));
   const pos=L.curve.getPoint(t);
   // fractional global point index
   let k=t*(L.n-1); if(L.padded) k=k<=1?k*0.5:0.5+(k-1)*0.5; const g=L.a+k;
@@ -156,7 +166,8 @@ function drawNow(){
   points.forEach((p,i)=>{ const s=toScreen(p.x,p.z); const isSel=i===sel;
     og.fillStyle=p.stop?'#ffd400':'#ffffff'; og.strokeStyle=isSel?'#ff3d00':'#111'; og.lineWidth=isSel?3:1.5;
     og.beginPath(); if(p.stop) og.rect(s[0]-7,s[1]-7,14,14); else og.arc(s[0],s[1],5.5,0,Math.PI*2); og.fill(); og.stroke();
-    const lab = p.stop ? (++stopN)+' · '+Math.round(p.h)+' ft' : (i===0?'Start · '+Math.round(p.h)+' ft':'');
+    const pc=+p.pace||1, pl = pc!==1 ? ' · ×'+(+pc.toFixed(2)) : '';
+    const lab = p.stop ? (++stopN)+' · '+Math.round(p.h)+' ft'+pl : (i===0?'Start · '+Math.round(p.h)+' ft'+pl : (pl? Math.round(p.h)+' ft'+pl : ''));
     if(lab||isSel){ const t=lab||Math.round(p.h)+' ft'; og.font='600 12px system-ui,sans-serif'; const w=og.measureText(t).width+10;
       og.fillStyle='rgba(10,14,20,.78)'; og.fillRect(s[0]+10,s[1]-20,w,18); og.fillStyle='#fff'; og.fillText(t,s[0]+15,s[1]-7); } });
   // camera now
@@ -188,6 +199,7 @@ function renderInspector(){
   $('istop').checked=!!p.stop; $('istop').disabled=sel===0;
   $('iname').value=p.name||''; $('stopbits').hidden=!p.stop;
   $('isecs').value=String(p.secs||4); $('iarrive').value=p.arrive||'smooth';
+  { const pc=+p.pace||1; $('ipace').value=String(pc); $('ipacen').textContent = pc===1?'normal':(pc<1?'×'+pc.toFixed(2)+' slower':'×'+pc.toFixed(2)+' faster'); }
   $('ilook').value=p.look||'blend';
   $('itarget').value=p.target||'home'; $('itarget').hidden=p.look!=='target';
   $('customs').hidden=p.look!=='custom';
@@ -203,6 +215,9 @@ $('istop').addEventListener('change',e=>edit(p=>{p.stop=e.target.checked; if(p.s
 $('iname').addEventListener('change',e=>edit(p=>{p.name=e.target.value.trim();}));
 $('isecs').addEventListener('change',e=>edit(p=>{p.secs=Math.max(0.5,Math.min(30,+e.target.value||4));}));
 $('iarrive').addEventListener('change',e=>edit(p=>{p.arrive=e.target.value;}));
+$('ipace').addEventListener('input',e=>edit(p=>{ const v=+e.target.value; if(Math.abs(v-1)<0.04) delete p.pace; else p.pace=v; },false));
+$('ipace').addEventListener('change',()=>pushUndo());
+$('ipace').addEventListener('dblclick',()=>edit(p=>{ delete p.pace; }));
 $('ilook').addEventListener('change',e=>edit(p=>{ const was=p.look; p.look=e.target.value;
   if(p.look==='custom' && was!=='custom'){ const st=stateAt(stopTime(sel)); p.yaw=+deg(st.yaw).toFixed(1); p.pitch=+deg(st.pitch).toFixed(1); }
   if(p.look==='target' && !p.target) p.target='home'; }));
