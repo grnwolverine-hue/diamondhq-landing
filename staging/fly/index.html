@@ -162,6 +162,9 @@ body:not(.at-start) .start { opacity: 0; pointer-events: none; }
     Object.keys(frames).forEach(function (n) { frames[n].classList.toggle('on', frames[n] === f); });
     sizeFrames();
     panelEl.classList.toggle('on', !!f);
+    // ask the piece to redraw its SVG text once the card has settled (Chrome on Windows painted the
+    // ribbon team names at a stale scale until something repainted them)
+    if (f) [60, 520].forEach(function (ms) { setTimeout(function () { try { f.contentWindow.dhqRepaint && f.contentWindow.dhqRepaint(); } catch (e) {} }, ms); });
     var nxt = k + 1; if (PANELS[nxt] != null) { frameFor(nxt); sizeFrames(); }   // warm the next base's piece
   }
   addEventListener('resize', sizeFrames);

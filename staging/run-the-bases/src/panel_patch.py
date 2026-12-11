@@ -49,6 +49,19 @@ hook = """  if (reduce.addEventListener) reduce.addEventListener("change", enabl
       var q = pv.getBoundingClientRect();
       pv.style.setProperty("--dx", Math.round(innerWidth / 2 - (q.left + q.width / 2)) + "px");
       pv.style.setProperty("--dy", Math.round(innerHeight / 2 - (q.top + q.height / 2)) + "px");
+      repaintText();
+    }
+    // Chrome (seen on Windows) can keep painting SVG text at the old scale after --ps changes, so the
+    // ribbon team names sat small inside the field until something else repainted. Nudge every SVG
+    // text in the piece on the next two frames so it is redrawn at the new scale.
+    function repaintText() {
+      var ts = pv.querySelectorAll("svg text");
+      requestAnimationFrame(function () {
+        [].forEach.call(ts, function (t) { t.dataset.dx0 = t.getAttribute("dx") || ""; t.setAttribute("dx", "0.01"); });
+        requestAnimationFrame(function () {
+          [].forEach.call(ts, function (t) { if (t.dataset.dx0) t.setAttribute("dx", t.dataset.dx0); else t.removeAttribute("dx"); });
+        });
+      });
     }
     requestAnimationFrame(function () {
       if (on) { track.scrollLeft = pn * W; apply(); }
@@ -58,6 +71,7 @@ hook = """  if (reduce.addEventListener) reduce.addEventListener("change", enabl
       if (window.ResizeObserver) new ResizeObserver(function () { fitPanel(); }).observe(pv);
     });
     addEventListener("resize", fitPanel);
+    window.dhqRepaint = repaintText;   // the fly-through calls this after it rescales or shows the card
   }
 })();"""
 s = s.replace(old, hook)
