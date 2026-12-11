@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="preload" href="assets/p1.webp" as="image">
+<link rel="preload" href="assets/pA.webp" as="image">
 <style>
 @font-face { font-family: "Bebas Neue"; src: url(assets/fonts/bebas-neue-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Barlow"; src: url(assets/fonts/barlow-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
@@ -59,21 +59,20 @@ body:not(.at-start) .start { opacity: 0; pointer-events: none; }
   .copy h1, .copy h2 { font-size: clamp(2.4rem, 11vw, 3.4rem); }
   .nav { flex-direction: column; right: 16px; bottom: 18px; }
   .panel { left: 12px; right: 12px; width: auto; top: var(--panel-top, 330px); bottom: 172px; border-radius: 14px; }
-  .leg[data-i="3"] { object-position: 24% 50%; }   /* first base sits left of centre in clip 3 */
-  .leg[data-i="1"] { object-position: 40% 50%; }   /* on-deck circle sits just left of centre */
+  .leg[data-i="0"] { object-position: 45% 50%; }   /* on-deck circle sits just left of centre */
+  .leg[data-i="2"] { object-position: 78% 50%; }   /* first base bag sits right of centre */
+  .leg[data-i="3"] { object-position: 62% 50%; }   /* second base bag */
 }
 </style>
 </head>
 <body>
 <div class="stage">
-  <video class="leg" data-i="0" data-src="assets/leg1.mp4" data-src-m="assets/leg1-m.mp4" data-rate="1" poster="assets/p1.webp" muted playsinline preload="none" aria-hidden="true"></video>
-  <video class="leg" data-i="1" data-src="assets/legdeck.mp4" data-src-m="assets/legdeck-m.mp4" data-rate="1" data-fade="1100" poster="assets/pdeck.webp" muted playsinline preload="none" aria-hidden="true"></video>
-  <video class="leg" data-i="2" data-src="assets/legod.mp4" data-src-m="assets/legod-m.mp4" data-rate="1" poster="assets/pod.webp" muted playsinline preload="none" aria-hidden="true"></video>
-  <video class="leg" data-i="3" data-src="assets/leg3.mp4" data-src-m="assets/leg3-m.mp4" data-rate="1" poster="assets/p3.webp" muted playsinline preload="none" aria-hidden="true"></video>
-  <video class="leg" data-i="4" data-src="assets/leg4.mp4" data-src-m="assets/leg4-m.mp4" data-rate="1" poster="assets/p4.webp" muted playsinline preload="none" aria-hidden="true"></video>
-  <video class="leg" data-i="5" data-src="assets/leg5.mp4" data-src-m="assets/leg5-m.mp4" data-rate="1" poster="assets/p5.webp" muted playsinline preload="none" aria-hidden="true"></video>
-  <video class="leg" data-i="6" data-src="assets/legh3.mp4" data-src-m="assets/legh3-m.mp4" data-rate="1" poster="assets/ph3.webp" muted playsinline preload="none" aria-hidden="true"></video>
-  <video class="leg" data-i="7" data-src="assets/legh2.mp4" data-src-m="assets/legh2-m.mp4" data-rate="1" poster="assets/ph2.webp" muted playsinline preload="none" aria-hidden="true"></video>
+  <video class="leg" data-i="0" data-src="assets/legA.mp4" data-src-m="assets/legA-m.mp4" data-rate="1" poster="assets/pA.webp" muted playsinline preload="none" aria-hidden="true"></video>
+  <video class="leg" data-i="1" data-src="assets/legB.mp4" data-src-m="assets/legB-m.mp4" data-rate="1" poster="assets/pB.webp" muted playsinline preload="none" aria-hidden="true"></video>
+  <video class="leg" data-i="2" data-src="assets/legC.mp4" data-src-m="assets/legC-m.mp4" data-rate="1" poster="assets/pC.webp" muted playsinline preload="none" aria-hidden="true"></video>
+  <video class="leg" data-i="3" data-src="assets/legD.mp4" data-src-m="assets/legD-m.mp4" data-rate="1" poster="assets/pD.webp" muted playsinline preload="none" aria-hidden="true"></video>
+  <video class="leg" data-i="4" data-src="assets/legE.mp4" data-src-m="assets/legE-m.mp4" data-rate="1" poster="assets/pE.webp" muted playsinline preload="none" aria-hidden="true"></video>
+  <video class="leg" data-i="5" data-src="assets/legF.mp4" data-src-m="assets/legF-m.mp4" data-rate="1" poster="assets/pF.webp" muted playsinline preload="none" aria-hidden="true"></video>
   <img class="still" alt="" aria-hidden="true">
 </div>
 <div class="scrim"></div>
@@ -137,7 +136,7 @@ body:not(.at-start) .start { opacity: 0; pointer-events: none; }
 
 <script>
 (function () {
-  var STOP_LEG = [-1, 1, 2, 3, 4, 5, 7], STOP_BASES = [0, 0, 0, 1, 2, 3, 4], STILLS = {4: 'assets/s-second.webp'};
+  var STOP_LEG = [-1, 0, 1, 2, 3, 4, 5], STOP_BASES = [0, 0, 0, 1, 2, 3, 4], STILLS = {};
   var still = document.querySelector('.still');
   Object.keys(STILLS).forEach(function (k) { var i = new Image(); i.src = STILLS[k]; });
   var vids = [].slice.call(document.querySelectorAll('.leg'));

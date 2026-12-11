@@ -135,19 +135,35 @@ bag(c1, Math.PI/4); bag(c3, Math.PI/4); bag(P2, Math.PI/4);
 {const m=new THREE.Mesh(new THREE.BoxGeometry(2,0.1,0.5),white); m.position.set(0,0.05,-PITCH-0.25); scene.add(m);}
 
 // ---------- fence, poles, backstop ----------
-const fenceMat = new THREE.MeshLambertMaterial({color:0x1f3a2c, side:THREE.DoubleSide});
-function wall(a,b,h){ const len=a.distanceTo(b); const m=new THREE.Mesh(new THREE.PlaneGeometry(len,h),fenceMat);
-  m.position.set((a.x+b.x)/2,h/2,(a.y+b.y)/2); m.rotation.y=-Math.atan2(b.y-a.y,b.x-a.x); scene.add(m); }
+// chain-link: a diamond-mesh texture on every fence, with galvanized posts and a top rail, so it reads as real fence
+const meshCanvas=document.createElement('canvas'); meshCanvas.width=meshCanvas.height=64;
+{ const c=meshCanvas.getContext('2d'); c.strokeStyle='rgba(205,210,215,0.95)'; c.lineWidth=5;
+  c.beginPath(); c.moveTo(0,0); c.lineTo(64,64); c.moveTo(64,0); c.lineTo(0,64); c.stroke(); }
+const meshTex=new THREE.CanvasTexture(meshCanvas); meshTex.wrapS=meshTex.wrapT=THREE.RepeatWrapping; meshTex.colorSpace=THREE.SRGBColorSpace; meshTex.anisotropy=8;
+const postMat=new THREE.MeshLambertMaterial({color:0xa3a9ae});
+const capMat=new THREE.MeshLambertMaterial({color:0xf2c200});
+const CELL=0.8;   // feet per diamond (drawn larger than real so it survives at video resolution)
+function chainLink(a,b,h,opts={}){
+  const len=a.distanceTo(b); const tex=meshTex.clone(); tex.needsUpdate=true; tex.repeat.set(len/CELL, h/CELL);
+  const mat=new THREE.MeshLambertMaterial({map:tex, transparent:true, side:THREE.DoubleSide, depthWrite:false, color:0xffffff});
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(len,h),mat); const ang=-Math.atan2(b.y-a.y,b.x-a.x);
+  m.position.set((a.x+b.x)/2,h/2,(a.y+b.y)/2); m.rotation.y=ang; scene.add(m);
+  // top rail (yellow safety cap on the outfield fence)
+  const rail=new THREE.Mesh(new THREE.CylinderGeometry(opts.cap?0.28:0.12,opts.cap?0.28:0.12,len,8), opts.cap?capMat:postMat);
+  rail.position.set((a.x+b.x)/2,h,(a.y+b.y)/2); rail.rotation.order='YXZ'; rail.rotation.y=ang; rail.rotation.z=Math.PI/2; scene.add(rail);
+  // posts every ~10 ft
+  if(opts.posts!==false){ const n=Math.max(1,Math.round(len/10)); for(let i=0;i<=n;i++){ const p=a.clone().lerp(b,i/n);
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,h+0.3,8),postMat); post.position.set(p.x,(h+0.3)/2,p.y); scene.add(post); } }
+}
+function wall(a,b,h,opts){ chainLink(a,b,h,opts); }
 let prev=null;
-for(let i=0;i<=120;i++){ const p=fencePt(-Math.PI/4+(Math.PI/2)*i/120); if(prev) wall(prev,p,6); prev=p; }
+for(let i=0;i<=120;i++){ const p=fencePt(-Math.PI/4+(Math.PI/2)*i/120); if(prev) wall(prev,p,6,{cap:true, posts:i%2===0}); prev=p; }
 // foul fences: from each pole, out to the side fence, then back toward the backstop
 const side1a = POLE1.clone().add(n1.clone().multiplyScalar(-FOUL_GAP)), side3a = POLE3.clone().add(n3.clone().multiplyScalar(-FOUL_GAP));
 const side1b = d1.clone().multiplyScalar(20).add(n1.clone().multiplyScalar(-FOUL_GAP)), side3b = d3.clone().multiplyScalar(20).add(n3.clone().multiplyScalar(-FOUL_GAP));
-wall(POLE1, side1a, 6); wall(POLE3, side3a, 6);
+wall(POLE1, side1a, 6, {cap:true}); wall(POLE3, side3a, 6, {cap:true});
 // backstop: chain-link arc behind home only, joined to the side fences
-const linkMat = new THREE.MeshLambertMaterial({color:0x2a2f33, side:THREE.DoubleSide, transparent:true, opacity:0.35, depthWrite:false});
-function link(a,b,h){ const len=a.distanceTo(b); const m=new THREE.Mesh(new THREE.PlaneGeometry(len,h),linkMat);
-  m.position.set((a.x+b.x)/2,h/2,(a.y+b.y)/2); m.rotation.y=-Math.atan2(b.y-a.y,b.x-a.x); scene.add(m); }
+function link(a,b,h){ chainLink(a,b,h); }
 {const BZ=25; const k=FOUL_GAP*Math.SQRT2; const c1b=new THREE.Vector2(k-BZ,BZ), c3b=new THREE.Vector2(BZ-k,BZ);
  link(c3b,c1b,16);                                   // straight backstop behind home
  const w1=c1b.clone().add(d1.clone().multiplyScalar(20)), w3=c3b.clone().add(d3.clone().multiplyScalar(20));

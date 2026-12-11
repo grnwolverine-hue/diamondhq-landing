@@ -1,18 +1,17 @@
 # Builds staging/fly/index.html: the ballpark fly-through.
+# Dec 10 (v5): legs are cuts of one continuous repainted flight (see bake.sh).
 # Dec 9 (v4): base-to-base PLAYER, button-only (forward up-arrow, back down-arrow; "Start" label at the open). Arrow keys too.
 # as normal video (smooth on phones) to the next stop and parks on the last frame. Back = cut to the
 # previous stop. Reduced motion = cut between stops, nothing plays.
 #   python3 build.py
 LEGS = [
-    # stem, speed-up baked into the file by ../play/bake.sh (page plays every file at 1x), label
-    ("leg1", 3.0, "Arrival"),           # clip 1, edited (box + field snow removed)
-    ("legdeck", 1.6, "On deck"),        # new Dec 9: descends to the on-deck circle (from frame 18, after the AI draws the circle in)
-    ("legod", 1.0, "Batter's box"),
-    ("leg3", 1.4, "First base"),
-    ("leg4", 1.5, "Second base"),
-    ("leg5", 1.6, "Third base"),
-    ("legh3", 2.4, "Heading home"),   # clip 3 mirrored + reversed: pull back from third to behind home
-    ("legh2", 2.4, "Home"),           # clip 2 mirrored + reversed: rise back over the backstop (reveal)
+    # Dec 10 (v5): one continuous photoreal flight cut at the stops by bake.sh (every file plays at 1x)
+    ("legA", 1, "Arrival"),        # over the trees, reveal the park, through the dugout's back wall to the on-deck circle
+    ("legB", 1, "Batter's box"),
+    ("legC", 1, "First base"),     # pan from third to first, over the orange bag, tight circle back to the stop
+    ("legD", 1, "Second base"),    # straight line, slide to a stop beside the bag at 1 ft, looking at third
+    ("legE", 1, "Third base"),
+    ("legF", 1, "Home"),           # spin to the mound, drift up to the finish
 ]
 APP = "https://grnwolverine-hue.github.io/scorekeeper-app/staging/index.html"
 # Stops: (index of the leg whose LAST frame is the stop, bases lit in the top-bar diamond, copy html)
@@ -22,29 +21,29 @@ STOPS = [
       <h1>Score the game. Run the league.</h1>
       <p class="lede">Live scoring, standings that update from the scores, and every player's own stats.</p>
       <div class="actions"><a class="btn" href="{APP}">Get scoring</a><button class="btn btn--ghost" type="button" data-next>Run the bases</button></div>'''),
-    (1, 0, '''<p class="eyebrow">On deck · Lineups</p>
+    (0, 0, '''<p class="eyebrow">On deck · Lineups</p>
       <h2>Lineup set before first pitch.</h2>
       <p class="lede">Build the batting order, check players in, and handle subs and courtesy runners from the dugout.</p>'''),
-    (2, 0, '''<p class="eyebrow">Batter's box · Coaches</p>
+    (1, 0, '''<p class="eyebrow">Batter's box · Coaches</p>
       <h2>Put the scorebook down.</h2>
       <p class="lede">Scorekeeper: tap the result of each play. Real baserunning logic, full undo, and the box score builds itself.</p>'''),
-    (3, 1, '''<p class="eyebrow">First base · Players</p>
+    (2, 1, '''<p class="eyebrow">First base · Players</p>
       <h2>Your line fills in on its own.</h2>
       <p class="lede">Basepath: your batting line, spray chart and career stats, straight from your team's scorekeeper.</p>'''),
-    (4, 2, '''<p class="eyebrow">Second base · League managers</p>
+    (3, 2, '''<p class="eyebrow">Second base · League managers</p>
       <h2>One hit. The whole league updates.</h2>
       <p class="lede">Scores post, standings and leaders recalculate. No spreadsheets on a Sunday night.</p>'''),
-    (5, 3, '''<p class="eyebrow">Third base · Tournaments</p>
+    (4, 3, '''<p class="eyebrow">Third base · Tournaments</p>
       <h2>Brackets that build themselves.</h2>
       <p class="lede">Round robin pools, single or double elimination. Results move teams through the draw.</p>'''),
-    (7, 4, f'''<p class="eyebrow">Home plate</p>
+    (5, 4, f'''<p class="eyebrow">Home plate</p>
       <h2>Safe at home.</h2>
       <p class="lede">Pick the pass for your role. The 2027 early bird ends March 15. No app store: it opens in your browser, or add it to your home screen. Built in Prince George, BC.</p>
       <div class="actions"><a class="btn" href="{APP}">Get scoring</a><a class="btn btn--ghost" href="../run-the-bases/#passes">See passes and prices</a></div>'''),
 ]
 
 vids = "\n".join(
-    f'''  <video class="leg" data-i="{i}" data-src="assets/{stem}.mp4" data-src-m="assets/{stem}-m.mp4" data-rate="1"{" data-fade=\"1100\"" if stem == "legdeck" else ""} poster="assets/{stem.replace('leg', 'p', 1)}.webp" muted playsinline preload="none" aria-hidden="true"></video>'''
+    f'''  <video class="leg" data-i="{i}" data-src="assets/{stem}.mp4" data-src-m="assets/{stem}-m.mp4" data-rate="1" poster="assets/{stem.replace('leg', 'p', 1)}.webp" muted playsinline preload="none" aria-hidden="true"></video>'''
     for i, (stem, rate, _) in enumerate(LEGS))
 copies = "\n".join(
     f'''  <section class="copy{' copy--hero' if k == 0 else ''}" data-stop="{k}" aria-hidden="true">
@@ -53,7 +52,7 @@ copies = "\n".join(
 stop_legs = [leg for leg, _, _ in STOPS]
 stop_bases = [b for _, b, _ in STOPS]
 # sharp stills that dissolve in once the camera parks (motion blur in the clip's last frame)
-STILLS = {4: 'assets/s-second.webp'}
+STILLS = {}   # v5: every stop frame is already sharp
 # app piece shown beside the copy at each stop: Run the Bases ?panel=N (0 live field, 1 pad+scoresheet,
 # 2 spray chart, 3 league, 4 brackets, 5 box score). Rendered at desktop width and scaled into the card.
 PANELS = {1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5}
@@ -68,7 +67,7 @@ page = f'''<!doctype html>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="preload" href="assets/p1.webp" as="image">
+<link rel="preload" href="assets/pA.webp" as="image">
 <style>
 @font-face {{ font-family: "Bebas Neue"; src: url(assets/fonts/bebas-neue-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }}
 @font-face {{ font-family: "Barlow"; src: url(assets/fonts/barlow-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }}
@@ -120,8 +119,9 @@ body:not(.at-start) .start {{ opacity: 0; pointer-events: none; }}
   .copy h1, .copy h2 {{ font-size: clamp(2.4rem, 11vw, 3.4rem); }}
   .nav {{ flex-direction: column; right: 16px; bottom: 18px; }}
   .panel {{ left: 12px; right: 12px; width: auto; top: var(--panel-top, 330px); bottom: 172px; border-radius: 14px; }}
-  .leg[data-i="3"] {{ object-position: 24% 50%; }}   /* first base sits left of centre in clip 3 */
-  .leg[data-i="1"] {{ object-position: 40% 50%; }}   /* on-deck circle sits just left of centre */
+  .leg[data-i="0"] {{ object-position: 45% 50%; }}   /* on-deck circle sits just left of centre */
+  .leg[data-i="2"] {{ object-position: 78% 50%; }}   /* first base bag sits right of centre */
+  .leg[data-i="3"] {{ object-position: 62% 50%; }}   /* second base bag */
 }}
 </style>
 </head>
