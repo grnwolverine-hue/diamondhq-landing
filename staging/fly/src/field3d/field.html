@@ -161,7 +161,8 @@ function dugout(corner, along, out){ // corner: where the backstop meets the sid
   const L=30, D=7, start=26, HF=8, HB=6.5;
   const a=corner.clone().add(along.clone().multiplyScalar(start)), b=a.clone().add(along.clone().multiplyScalar(L));
   const a2=a.clone().add(out.clone().multiplyScalar(D)), b2=b.clone().add(out.clone().multiplyScalar(D));
-  link(a,b,HF-0.5); link(a2,b2,HB-0.5); link(a,a2,HB); link(b,b2,HB);
+  // front wall with a 5 ft opening at the home-plate end, so players (and the camera) can walk out onto the field
+  const OPEN=5; link(a.clone().add(along.clone().multiplyScalar(OPEN)),b,HF-0.5); link(a2,b2,HB-0.5); link(a,a2,HB); link(b,b2,HB);
   // floor slab
   const mid=a.clone().add(b2).multiplyScalar(0.5), ang=-Math.atan2(along.y,along.x);
   const slab=new THREE.Mesh(new THREE.BoxGeometry(L,0.2,D),slabMat); slab.position.set(mid.x,0.1,mid.y); slab.rotation.y=ang; scene.add(slab);

@@ -328,6 +328,17 @@ $('loadsel').addEventListener('change',e=>{ const it=(window.__saved||[]).find(x
 $('reset').addEventListener('click',()=>{ pushUndo(); points=todaysPath(); pathName="Today's path"; $('pname').value=pathName; sel=-1; tNow=0; changed(); fitView(true); });
 $('copy').addEventListener('click',async()=>{ try{ await navigator.clipboard.writeText(JSON.stringify({name:pathName,points},null,1)); $('copy').textContent='Copied'; setTimeout(()=>$('copy').textContent='Copy as text',1500);}catch(e){ $('copy').textContent='Copy blocked'; } });
 
+
+// ---- render hook (used to make video files from a saved path) ----
+let rOut=null;
+window.__flight={
+  setPoints(arr){ points=JSON.parse(JSON.stringify(arr)); buildLegs(); return total; },
+  total:()=>total,
+  stops:()=>legs.map(L=>({name:points[L.b].name||'', at:L.start+L.dur})),
+  frame(sec,w,h){ if(!rOut){ rOut=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); rOut.outputColorSpace=THREE.SRGBColorSpace; rOut.setPixelRatio(1); }
+    rOut.setSize(w,h,false); const c=new THREE.PerspectiveCamera(55,w/h,0.3,6000); applyCam(c,stateAt(sec)); rOut.render(scene,c); return rOut.domElement.toDataURL('image/jpeg',0.92); }
+};
+
 // ---- start ----
 (function init(){
   let draft=null; try{ draft=JSON.parse(localStorage.getItem('dhq-flight-draft')||'null'); }catch(e){}
