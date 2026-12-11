@@ -336,6 +336,7 @@ let rOut=null;
 window.__flight={
   setPoints(arr){ points=JSON.parse(JSON.stringify(arr)); buildLegs(); return total; },
   total:()=>total,
+  pos(sec){ const st=stateAt(sec); return [st.pos.x,st.pos.y,st.pos.z]; },
   stops:()=>legs.map(L=>({name:points[L.b].name||'', at:L.start+L.dur})),
   frame(sec,w,h){ if(!rOut){ rOut=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); rOut.outputColorSpace=THREE.SRGBColorSpace; rOut.setPixelRatio(1); }
     rOut.setSize(w,h,false); const c=new THREE.PerspectiveCamera(55,w/h,0.3,6000); applyCam(c,stateAt(sec)); rOut.render(scene,c); return rOut.domElement.toDataURL('image/jpeg',0.92); }

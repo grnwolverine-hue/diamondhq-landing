@@ -204,6 +204,34 @@ let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647; return seed/2147483647;
 for(let i=0;i<900;i++){ const ph=-Math.PI+2*Math.PI*rnd(); const r=360+rnd()*500; const s=0.7+rnd()*0.8;
   M.compose(new THREE.Vector3(Math.sin(ph)*r,22*s,-Math.cos(ph)*r), new THREE.Quaternion(), new THREE.Vector3(s,s,s)); trees.setMatrixAt(k++,M); }
 scene.add(trees);
+// dense forest in front of the park (behind home plate) and along the sides, so the field is hidden until the camera clears the treeline
+const FRONT_TREES=[];
+{ const near=(x,z)=>{ // distance from the fenced outline (negative inside)
+    let inside=false, dmin=1e9; const P=fenceOutline;
+    for(let i=0,j=P.length-1;i<P.length;j=i++){ const a=P[i], b=P[j];
+      if(((a.y>z)!==(b.y>z)) && (x<(b.x-a.x)*(z-a.y)/(b.y-a.y)+a.x)) inside=!inside;
+      const vx=b.x-a.x, vz=b.y-a.y, t=Math.max(0,Math.min(1,((x-a.x)*vx+(z-a.y)*vz)/(vx*vx+vz*vz||1)));
+      dmin=Math.min(dmin,Math.hypot(x-(a.x+t*vx), z-(a.y+t*vz))); }
+    return inside?-dmin:dmin; };
+  let sd=11; const rr=()=>{sd=(sd*16807)%2147483647; return sd/2147483647;};
+  for(let x=-420;x<=420;x+=13){ for(let z=-260;z<=760;z+=13){
+    const px=x+(rr()-.5)*10, pz=z+(rr()-.5)*10;
+    if(Math.hypot(px,pz+120)<360 && pz<-40) continue;             // the outfield band already has its own trees
+    if(near(px,pz)<28) continue;                                    // keep the fences, dugouts and backstop clear
+    if(pz<100 && Math.abs(px)<95) continue;                         // clearing behind the backstop for the drone's descent
+    if(rr()<0.18) continue;                                         // natural gaps
+    const edge = pz<130 && Math.abs(px)<140;                        // shorter trees at the front edge
+    const s=edge? 0.65+rr()*0.25 : 0.85+rr()*0.5;                    // cone is 45 ft tall at scale 1
+    FRONT_TREES.push({x:px, z:pz, s}); } }
+  const tm=new THREE.InstancedMesh(new THREE.ConeGeometry(9,45,7), treeMat, FRONT_TREES.length);
+  const tm2=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.9,1.1,8,6), new THREE.MeshLambertMaterial({color:0x3b2a1e}), FRONT_TREES.length);
+  FRONT_TREES.forEach((t,i)=>{ M.compose(new THREE.Vector3(t.x,6*t.s+22.5*t.s,t.z), new THREE.Quaternion(), new THREE.Vector3(t.s,t.s,t.s)); tm.setMatrixAt(i,M);
+    M.compose(new THREE.Vector3(t.x,4*t.s,t.z), new THREE.Quaternion(), new THREE.Vector3(t.s,t.s,t.s)); tm2.setMatrixAt(i,M); });
+  scene.add(tm); scene.add(tm2);
+  window.__trees=FRONT_TREES.map(t=>({x:t.x,z:t.z,top:(6+45)*t.s,base:6*t.s,r:9*t.s}));
+}
+// forest floor under the trees in front, instead of the bare dark ground
+{ const fl=new THREE.Mesh(new THREE.PlaneGeometry(900,700), new THREE.MeshLambertMaterial({color:0x1d2a18})); fl.rotation.x=-Math.PI/2; fl.position.set(0,-0.02,420); scene.add(fl); }
 // mountains: a low ring of peaks far away
 {const geo=new THREE.ConeGeometry(260,300,5); const mm=new THREE.MeshLambertMaterial({color:0x4d5f7a});
  for(let i=0;i<26;i++){ const ph=-1.6+3.2*i/25+ (rnd()-.5)*0.1; const r=1600+rnd()*300; const s=0.6+rnd()*0.9; const m=new THREE.Mesh(geo,mm);
