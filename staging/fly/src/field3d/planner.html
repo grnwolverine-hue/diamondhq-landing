@@ -687,6 +687,8 @@ $('save').addEventListener('click',async()=>{
   try{ setSaved(false,'Saving…'); await db.doc('paths/'+slugOf(pathName)).set(doc); setSaved(true,'Saved as “'+pathName+'”'); refreshList(); }
   catch(e){ setSaved(false,'Save failed: '+(e&&e.message||'try again')); }
 });
+// re-read the saved list whenever the menu is opened, so paths saved elsewhere (or by Claude) show up without a reload
+$('loadsel').addEventListener('pointerdown',()=>refreshList()); $('loadsel').addEventListener('focus',()=>refreshList());
 $('loadsel').addEventListener('change',e=>{ const it=(window.__saved||[]).find(x=>x.id===e.target.value); if(!it) return;
   pushUndo(); points=JSON.parse(JSON.stringify(it.points||[])); pathName=it.name||it.id; $('pname').value=pathName; sel=-1; tNow=0; changed(false); setSaved(true,'Opened “'+pathName+'”'); fitView(true); });
 $('reset').addEventListener('click',()=>{ pushUndo(); points=todaysPath(); pathName="Today's path"; $('pname').value=pathName; sel=-1; tNow=0; changed(); fitView(true); });
